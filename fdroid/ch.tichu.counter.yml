@@ -16,6 +16,12 @@ Repo: https://github.com/chuderluri/TichuCounter.git
 Binaries: https://github.com/chuderluri/TichuCounter/releases/download/v%v/app-release.apk
 
 Builds:
+  - versionName: 0.6.9
+    versionCode: 16
+    commit: 6407a34aaddbeef5074f08b6a40cac344acda38b
+    subdir: app
+    gradle:
+      - yes
   - versionName: 0.6.8
     versionCode: 15
     commit: 29b9deb75a039afa3e58699681c56b4b31aa02d1
@@ -27,5 +33,5 @@ AllowedAPKSigningKeys: 43eadfbc004585ed5070df54cb5542b423a12a7fb017f99d19d5f8954
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.6.8
-CurrentVersionCode: 15
+CurrentVersion: 0.6.9
+CurrentVersionCode: 16
