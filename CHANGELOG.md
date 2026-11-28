@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.6.9] - 2026-11-28
+
+### Fixed
+
+- The status bar icons follow the theme picked in the settings. A light app
+  theme on a phone in system dark mode kept white clock and icons on a light
+  background.
+- The store description no longer announces per-player statistics; the
+  Statistics tab stays a placeholder until that phase is built.
+
 ## [0.6.8] - 2026-10-14
 
 ### Fixed

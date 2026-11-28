@@ -1,0 +1,2 @@
+- The status bar icons now follow the app theme, so a light theme on a phone in system dark mode stays readable.
+- The store description no longer lists per-player statistics, which are not built yet.
