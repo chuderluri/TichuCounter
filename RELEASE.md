@@ -106,9 +106,10 @@ the top-level `Binaries:` verification URL exists, and bumps `CurrentVersion`
 and `CurrentVersionCode`. Add a `-WhatIf` run first if you want to see the diff
 before it writes.
 
-Do not tag before this script has run: `Builds.commit` has to be the commit the
-tag points at, and `AutoUpdateMode: Version` with `UpdateCheckMode: Tags` picks
-up the tag to find future versions.
+Run this only after the tag exists — either step 6 or `release-github.ps1`,
+which creates and pushes it. The script resolves the tag to its commit, so
+`Builds.commit` is always the commit F-Droid builds; without the tag it fails
+with "Tag v<version> does not resolve to a commit".
 
 ## 7. Push
 
