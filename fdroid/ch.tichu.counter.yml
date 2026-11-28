@@ -22,12 +22,6 @@ Builds:
     subdir: app
     gradle:
       - yes
-  - versionName: 0.6.8
-    versionCode: 15
-    commit: 29b9deb75a039afa3e58699681c56b4b31aa02d1
-    subdir: app
-    gradle:
-      - yes
 
 AllowedAPKSigningKeys: 43eadfbc004585ed5070df54cb5542b423a12a7fb017f99d19d5f8954bc2c008
 
