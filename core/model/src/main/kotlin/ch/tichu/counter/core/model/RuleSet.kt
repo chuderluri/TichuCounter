@@ -12,7 +12,6 @@ data class RuleSet(
     val smallTichuValue: Int = 100,
     val grandTichuValue: Int = 200,
     val doubleWinValue: Int = 200,
-    val finishOnTie: Boolean = false,
 ) {
     fun tichuValue(type: TichuType): Int = when (type) {
         TichuType.SMALL -> smallTichuValue

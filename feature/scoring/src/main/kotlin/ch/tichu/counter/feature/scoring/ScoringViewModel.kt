@@ -90,11 +90,10 @@ class ScoringViewModel @Inject constructor(
                 is SeatOccupant.Registered -> SeatUi(
                     seat = seat,
                     name = names[occupant.personId]?.name ?: "?",
-                    color = names[occupant.personId]?.avatarColor,
                     isGuest = false,
                     tichu = draft.tichus[seat],
                 )
-                is SeatOccupant.Guest -> SeatUi(seat, occupant.name, null, true, draft.tichus[seat])
+                is SeatOccupant.Guest -> SeatUi(seat, occupant.name, true, draft.tichus[seat])
             }
         }.toImmutableList()
         val bonusA = input.tichuCalls.filter { it.seat.team == Team.A }.sumOf { if (it.success) game.ruleSet.tichuValue(it.type) else -game.ruleSet.tichuValue(it.type) }
@@ -159,7 +158,6 @@ class ScoringViewModel @Inject constructor(
                 draft.update { it.copy(tichuEditorSeat = null) }
                 send(ScoringUiEffect.NavigateToSwapDialog(gameId, event.seat))
             }
-            is ScoringUiEvent.RoundRowClicked -> Unit
             ScoringUiEvent.AbandonGameRequested -> draft.update { it.copy(showAbandon = true) }
             ScoringUiEvent.AbandonDismissed -> draft.update { it.copy(showAbandon = false) }
             ScoringUiEvent.AbandonGameConfirmed -> viewModelScope.launch {
@@ -169,7 +167,6 @@ class ScoringViewModel @Inject constructor(
             }
             ScoringUiEvent.FinishedDialogDismissed -> draft.update { it.copy(finishedDialogDismissed = true) }
             ScoringUiEvent.NewGameClicked -> startNewGameWithSameLineUp()
-            ScoringUiEvent.HomeClicked -> send(ScoringUiEffect.NavigateHome)
         }
     }
 
@@ -329,6 +326,8 @@ class ScoringViewModel @Inject constructor(
                     roundNumber = result.roundNumber,
                     totalA = result.teamA.total,
                     totalB = result.teamB.total,
+                    runningA = result.runningScoreA,
+                    runningB = result.runningScoreB,
                     badgesA = result.tichuCalls.filter { it.seat.team == Team.A }
                         .map { TichuBadgeUi(it.type, it.success) }.toImmutableList(),
                     badgesB = result.tichuCalls.filter { it.seat.team == Team.B }

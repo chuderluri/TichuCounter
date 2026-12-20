@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_settings_title">Settings</string>
-    <string name="feature_settings_group">Group</string>
-    <string name="feature_settings_active_group">Active group</string>
-    <string name="feature_settings_manage_groups">Manage groups</string>
     <string name="feature_settings_game">Game</string>
     <string name="feature_settings_default_target">Default target score</string>
-    <string name="feature_settings_finish_on_tie">Finish on tie</string>
     <string name="feature_settings_display">Display</string>
     <string name="feature_settings_theme">Theme</string>
     <string name="feature_settings_theme_system">System</string>
     <string name="feature_settings_theme_light">Light</string>
     <string name="feature_settings_theme_dark">Dark</string>
-    <string name="feature_settings_keep_screen_on">Keep screen on while scoring</string>
-    <string name="feature_settings_haptic">Haptic feedback</string>
     <string name="feature_settings_about">About</string>
     <string name="feature_settings_version">Version %1$s</string>
     <string name="feature_settings_tichu_credits">Tichu credits</string>
@@ -22,4 +16,18 @@
     <string name="feature_settings_tichu_credits_disclaimer">Unofficial, non-commercial companion app. Not affiliated with or endorsed by Fata Morgana Verlag.</string>
     <string name="feature_settings_close">Close</string>
     <string name="feature_settings_back">Back</string>
+    <string name="feature_settings_cancel">Cancel</string>
+    <string name="feature_settings_debug">Debug</string>
+    <string name="feature_settings_debug_empty">Empty</string>
+    <string name="feature_settings_debug_empty_hint">Delete all groups, players and games</string>
+    <string name="feature_settings_debug_small">Small demo set</string>
+    <string name="feature_settings_debug_small_hint">One group, six players, two finished games</string>
+    <string name="feature_settings_debug_full">Full demo set</string>
+    <string name="feature_settings_debug_full_hint">Two groups, shared players, finished, abandoned and running games</string>
+    <string name="feature_settings_debug_confirm_title">Replace all data?</string>
+    <string name="feature_settings_debug_confirm_empty_title">Delete all data?</string>
+    <string name="feature_settings_debug_confirm_message">This deletes all current groups, players and games and replaces them with the selected demo set.</string>
+    <string name="feature_settings_debug_confirm_empty_message">This deletes all current groups, players and games.</string>
+    <string name="feature_settings_debug_confirm">Replace</string>
+    <string name="feature_settings_debug_delete">Delete</string>
 </resources>

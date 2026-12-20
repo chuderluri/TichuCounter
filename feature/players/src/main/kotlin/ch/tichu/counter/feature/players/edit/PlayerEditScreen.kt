@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,7 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ch.tichu.counter.core.ui.component.BugReportActionButton
+import ch.tichu.counter.core.ui.component.TopBarActionsMenu
 import ch.tichu.counter.core.ui.util.CollectEffects
 import ch.tichu.counter.feature.players.R
 
@@ -58,6 +59,7 @@ fun PlayerEditScreen(
         PlayerEditUiEffect.Message.LOCKED to stringResource(R.string.feature_players_locked_banner),
         PlayerEditUiEffect.Message.LAST_GROUP to stringResource(R.string.feature_players_last_group_error),
         PlayerEditUiEffect.Message.NAME_ERROR to stringResource(R.string.feature_players_name_error),
+        PlayerEditUiEffect.Message.HAS_GAMES to stringResource(R.string.feature_players_delete_has_games),
     )
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -69,7 +71,7 @@ fun PlayerEditScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(stringResource(if (state.isNew) R.string.feature_players_new_title else R.string.feature_players_edit_title))
+                    Text(stringResource(R.string.feature_players_edit_title))
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -77,7 +79,7 @@ fun PlayerEditScreen(
                     }
                 },
                 actions = {
-                    BugReportActionButton(onBugReport)
+                    TopBarActionsMenu(onBugReport)
                     TextButton(onClick = { viewModel.onEvent(PlayerEditUiEvent.Save) }, enabled = state.canSave) {
                         Text(stringResource(R.string.feature_players_save))
                     }
@@ -132,7 +134,7 @@ fun PlayerEditContent(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (!state.isNew && state.groups.isNotEmpty()) {
+        if (state.groups.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))
             Text(
                 stringResource(R.string.feature_players_groups),
@@ -151,30 +153,38 @@ fun PlayerEditContent(
                 }
             }
         }
-        if (!state.isNew) {
-            Spacer(Modifier.height(32.dp))
-            HorizontalDivider()
+        Spacer(Modifier.height(32.dp))
+        HorizontalDivider()
+        TextButton(
+            onClick = { onEvent(PlayerEditUiEvent.ToggleArchive) },
+            enabled = !state.isLocked,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(if (state.isArchived) R.string.feature_players_unarchive else R.string.feature_players_archive))
+        }
+        if (state.canDelete) {
             TextButton(
-                onClick = { onEvent(PlayerEditUiEvent.ToggleArchive) },
-                enabled = !state.isLocked,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(if (state.isArchived) R.string.feature_players_unarchive else R.string.feature_players_archive))
-            }
-            TextButton(
-                onClick = { onEvent(PlayerEditUiEvent.Delete) },
-                enabled = state.canDelete,
+                onClick = { onEvent(PlayerEditUiEvent.DeleteRequested) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.feature_players_delete), color = MaterialTheme.colorScheme.error)
             }
-            if (!state.canDelete) {
-                Text(
-                    stringResource(R.string.feature_players_delete_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
+    }
+    if (state.showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { onEvent(PlayerEditUiEvent.DeleteDismissed) },
+            title = { Text(stringResource(R.string.feature_players_delete_title, state.name)) },
+            confirmButton = {
+                TextButton(onClick = { onEvent(PlayerEditUiEvent.DeleteConfirmed) }) {
+                    Text(stringResource(R.string.feature_players_delete_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onEvent(PlayerEditUiEvent.DeleteDismissed) }) {
+                    Text(stringResource(R.string.feature_players_cancel))
+                }
+            },
+        )
     }
 }

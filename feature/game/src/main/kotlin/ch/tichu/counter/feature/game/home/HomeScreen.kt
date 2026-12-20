@@ -1,6 +1,5 @@
 package ch.tichu.counter.feature.game.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,10 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -21,46 +19,37 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.tichu.counter.core.model.GameId
-import ch.tichu.counter.core.model.GroupId
-import ch.tichu.counter.core.ui.component.BugReportActionButton
-import ch.tichu.counter.core.ui.component.GroupSelectorBar
+import ch.tichu.counter.core.ui.component.TopBarActionsMenu
+import ch.tichu.counter.core.ui.theme.TichuTheme
 import ch.tichu.counter.core.ui.theme.TichuThemeDefaults
 import ch.tichu.counter.core.ui.util.CollectEffects
 import ch.tichu.counter.core.ui.util.relativeDateText
 import ch.tichu.counter.feature.game.R
+import kotlinx.datetime.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNavigateToSetup: (abandonCurrent: Boolean) -> Unit,
     onNavigateToScoring: (GameId) -> Unit,
-    onOpenGroupPicker: () -> Unit,
-    onNavigateToGroupCreate: () -> Unit,
     onOpenSettings: () -> Unit,
     onBugReport: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -70,8 +59,6 @@ fun HomeScreen(
         when (effect) {
             is HomeUiEffect.NavigateToSetup -> onNavigateToSetup(effect.abandonCurrent)
             is HomeUiEffect.NavigateToScoring -> onNavigateToScoring(effect.gameId)
-            HomeUiEffect.OpenGroupPicker -> onOpenGroupPicker()
-            HomeUiEffect.NavigateToGroupCreate -> onNavigateToGroupCreate()
             HomeUiEffect.OpenSettings -> onOpenSettings()
         }
     }
@@ -89,7 +76,7 @@ fun HomeScreen(
                     IconButton(onClick = { viewModel.onEvent(HomeUiEvent.SettingsClicked) }) {
                         Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.feature_game_settings))
                     }
-                    BugReportActionButton(onBugReport)
+                    TopBarActionsMenu(onBugReport)
                 },
             )
         },
@@ -105,14 +92,7 @@ fun HomeContent(
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) return
-    var showGroupSheet by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize().padding(16.dp)) {
-        GroupSelectorBar(
-            groupName = state.groupName,
-            subtitle = if (state.groupName != null) stringResource(R.string.feature_game_group_selector_hint) else null,
-            onClick = { showGroupSheet = true },
-        )
-        Spacer(Modifier.height(16.dp))
         if (state.groupGame != null) {
             CurrentGameCard(state.groupGame, onClick = { onEvent(HomeUiEvent.ResumeGame) })
             Spacer(Modifier.weight(1f))
@@ -139,20 +119,6 @@ fun HomeContent(
             Text(stringResource(R.string.feature_game_start_new_game).uppercase(), style = MaterialTheme.typography.titleMedium)
         }
     }
-    if (showGroupSheet) {
-        GroupSwitcherSheet(
-            state = state,
-            onDismiss = { showGroupSheet = false },
-            onGroupSelected = { groupId ->
-                showGroupSheet = false
-                onEvent(HomeUiEvent.GroupSelected(groupId))
-            },
-            onCreateGroup = {
-                showGroupSheet = false
-                onEvent(HomeUiEvent.CreateGroupClicked)
-            },
-        )
-    }
     if (state.showAbandonConfirmation) {
         AlertDialog(
             onDismissRequest = { onEvent(HomeUiEvent.AbandonDismissed) },
@@ -171,69 +137,28 @@ fun HomeContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun GroupSwitcherSheet(
-    state: HomeUiState,
-    onDismiss: () -> Unit,
-    onGroupSelected: (GroupId) -> Unit,
-    onCreateGroup: () -> Unit,
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text(
-            stringResource(R.string.feature_game_group_selector_hint),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        Column(Modifier.fillMaxWidth()) {
-            state.groups.forEach { group ->
-                ListItem(
-                    headlineContent = { Text(group.name) },
-                    leadingContent = {
-                        Icon(
-                            Icons.Default.Group,
-                            contentDescription = null,
-                            tint = if (group.isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    trailingContent = if (group.isActive) {
-                        {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    colors = if (group.isActive) {
-                        ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-                    } else {
-                        ListItemDefaults.colors(containerColor = Color.Transparent)
-                    },
-                    modifier = Modifier.clickable { onGroupSelected(group.id) },
-                )
-            }
-        }
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.feature_game_new_group)) },
-            leadingContent = {
-                Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            },
-            modifier = Modifier.clickable { onCreateGroup() },
-        )
-        Spacer(Modifier.height(16.dp))
-    }
-}
-
 @Composable
 private fun CurrentGameCard(game: CurrentGameUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = TichuThemeDefaults.colors
     ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
+            if (game.groupName != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Group,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.feature_game_in_group, game.groupName),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.feature_game_team_a).uppercase(), color = colors.teamA, style = MaterialTheme.typography.labelLarge)
@@ -248,20 +173,21 @@ private fun CurrentGameCard(game: CurrentGameUi, onClick: () -> Unit, modifier: 
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text(
-                stringResource(R.string.feature_game_round_started, game.roundNumber, game.startedAt.relativeDateText()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (game.isOtherGroup && game.groupName != null) {
-                Text(
-                    stringResource(R.string.feature_game_game_in_group, game.groupName),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.feature_game_round_number, game.roundNumber),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        stringResource(R.string.feature_game_round_started, game.startedAt.relativeDateText()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Button(onClick = onClick) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
@@ -269,5 +195,28 @@ private fun CurrentGameCard(game: CurrentGameUi, onClick: () -> Unit, modifier: 
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeContentPreview() {
+    TichuTheme {
+        HomeContent(
+            state = HomeUiState(
+                groupGame = CurrentGameUi(
+                    gameId = GameId("demo"),
+                    scoreA = 390,
+                    scoreB = 310,
+                    teamANames = "Anna · Ben",
+                    teamBNames = "Cleo · Dan",
+                    roundNumber = 4,
+                    startedAt = Instant.fromEpochMilliseconds(0),
+                    groupName = "Tuesday Club",
+                ),
+                isLoading = false,
+            ),
+            onEvent = {},
+        )
     }
 }

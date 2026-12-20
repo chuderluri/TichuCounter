@@ -2,4 +2,17 @@
 <resources>
     <string name="core_ui_report_bug">Report a bug</string>
     <string name="core_ui_no_group">No group</string>
+    <string name="core_ui_more_options">More options</string>
+    <string name="core_ui_team_a">TEAM A</string>
+    <string name="core_ui_team_b">TEAM B</string>
+    <string name="core_ui_backspace">Backspace</string>
+    <string name="core_ui_badge_small_tichu">T</string>
+    <string name="core_ui_badge_grand_tichu">GT</string>
+    <string name="core_ui_badge_double_win">DW</string>
+    <string name="core_ui_archived_group">%1$s (archived)</string>
+    <string name="core_ui_select_player">Select player</string>
+    <string name="core_ui_search_member">Search member…</string>
+    <string name="core_ui_no_groups_title">No groups yet</string>
+    <string name="core_ui_no_groups_description">Create a group in the Groups tab before starting a game.</string>
+    <string name="core_ui_no_match">No match</string>
 </resources>

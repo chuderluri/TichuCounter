@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,8 +18,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import ch.tichu.counter.core.domain.usecase.group.ObserveActiveGroupUseCase
-import ch.tichu.counter.core.ui.component.BugReportActionButton
 import ch.tichu.counter.core.ui.component.EmptyState
+import ch.tichu.counter.core.ui.component.TopBarActionsMenu
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +36,6 @@ class StatisticsViewModel @Inject constructor(observeActiveGroup: ObserveActiveG
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatisticsScreen(
-    onOpenGroupPicker: () -> Unit,
     onBugReport: () -> Unit,
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
@@ -47,7 +45,7 @@ fun StatisticsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.feature_statistics_title)) },
                 actions = {
-                    BugReportActionButton(onBugReport)
+                    TopBarActionsMenu(onBugReport)
                 },
             )
         },
@@ -58,11 +56,6 @@ fun StatisticsScreen(
                 title = stringResource(R.string.feature_statistics_unavailable_title),
                 description = stringResource(R.string.feature_statistics_unavailable_description),
                 modifier = Modifier.fillMaxSize().then(Modifier.padding(padding)),
-                action = {
-                    TextButton(onClick = onOpenGroupPicker) {
-                        Text(stringResource(R.string.feature_statistics_create_group))
-                    }
-                },
             )
         } else {
             EmptyState(

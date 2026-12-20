@@ -7,9 +7,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.tichu.counter.core.model.TichuType
+import ch.tichu.counter.core.ui.R
 import ch.tichu.counter.core.ui.theme.TichuThemeDefaults
 
 @Composable
@@ -20,7 +22,9 @@ fun TichuBadge(
 ) {
     val colors = TichuThemeDefaults.colors
     val color = if (success) colors.success else colors.failure
-    val label = (if (type == TichuType.SMALL) "T" else "GT") + if (success) "\u2713" else "\u2717"
+    val label = stringResource(
+        if (type == TichuType.SMALL) R.string.core_ui_badge_small_tichu else R.string.core_ui_badge_grand_tichu,
+    ) + if (success) "\u2713" else "\u2717"
     Text(
         text = label,
         modifier = modifier
@@ -36,7 +40,7 @@ fun TichuBadge(
 @Composable
 fun DoubleWinBadge(modifier: Modifier = Modifier) {
     Text(
-        text = "DW",
+        text = stringResource(R.string.core_ui_badge_double_win),
         modifier = modifier
             .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.tertiaryContainer)

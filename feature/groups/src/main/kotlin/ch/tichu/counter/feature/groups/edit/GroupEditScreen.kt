@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -32,14 +31,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ch.tichu.counter.core.model.PersonId
-import ch.tichu.counter.core.ui.component.BugReportActionButton
+import ch.tichu.counter.core.ui.component.PlayerPickerDialog
+import ch.tichu.counter.core.ui.component.TopBarActionsMenu
 import ch.tichu.counter.core.ui.util.CollectEffects
 import ch.tichu.counter.feature.groups.R
 
@@ -47,21 +46,17 @@ import ch.tichu.counter.feature.groups.R
 @Composable
 fun GroupEditScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToPlayerEdit: (PersonId) -> Unit,
     onBugReport: () -> Unit,
     viewModel: GroupEditViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val inGameMessage = stringResource(R.string.feature_groups_person_in_game_error)
-    val savedMessage = stringResource(R.string.feature_groups_saved)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
-            is GroupEditUiEffect.NavigateToPlayerEdit -> onNavigateToPlayerEdit(effect.personId)
             is GroupEditUiEffect.ShowMessage -> snackbar.showSnackbar(
                 when (effect.message) {
                     GroupEditUiEffect.Message.PERSON_IN_GAME -> inGameMessage
-                    GroupEditUiEffect.Message.SAVED -> savedMessage
                 },
             )
             GroupEditUiEffect.NavigateBack -> onNavigateBack()
@@ -73,11 +68,11 @@ fun GroupEditScreen(
                 title = { Text(stringResource(R.string.feature_groups_edit_group)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.feature_groups_back))
                     }
                 },
                 actions = {
-                    BugReportActionButton(onBugReport)
+                    TopBarActionsMenu(onBugReport)
                     TextButton(onClick = { viewModel.onEvent(GroupEditUiEvent.Save) }, enabled = state.canSave) {
                         Text(stringResource(R.string.feature_groups_save))
                     }
@@ -129,19 +124,11 @@ fun GroupEditContent(
                         null
                     },
                     trailingContent = {
-                        Row {
-                            IconButton(
-                                onClick = { onEvent(GroupEditUiEvent.EditMember(member.id)) },
-                                enabled = !member.isInCurrentGame,
-                            ) {
-                                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.feature_groups_edit_person))
-                            }
-                            IconButton(
-                                onClick = { onEvent(GroupEditUiEvent.RemoveMember(member.id)) },
-                                enabled = !member.isInCurrentGame,
-                            ) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.feature_groups_remove_member))
-                            }
+                        IconButton(
+                            onClick = { onEvent(GroupEditUiEvent.RemoveMember(member.id)) },
+                            enabled = !member.isInCurrentGame,
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.feature_groups_remove_member))
                         }
                     },
                 )
@@ -186,34 +173,15 @@ fun GroupEditContent(
 
 @Composable
 private fun AddExistingDialog(state: GroupEditUiState, onEvent: (GroupEditUiEvent) -> Unit) {
-    AlertDialog(
-        onDismissRequest = { onEvent(GroupEditUiEvent.DismissDialogs) },
-        title = { Text(stringResource(R.string.feature_groups_add_existing_title)) },
-        text = {
-            if (state.candidates.isEmpty()) {
-                Text(stringResource(R.string.feature_groups_no_other_persons))
-            } else {
-                LazyColumn {
-                    items(state.candidates, key = { it.id.value }) { candidate ->
-                        ListItem(
-                            headlineContent = { Text(candidate.name) },
-                            modifier = Modifier.padding(0.dp),
-                            colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
-                            trailingContent = {
-                                TextButton(onClick = { onEvent(GroupEditUiEvent.AddExisting(candidate.id)) }) {
-                                    Text(stringResource(R.string.feature_groups_add))
-                                }
-                            },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onEvent(GroupEditUiEvent.DismissDialogs) }) {
-                Text(stringResource(R.string.feature_groups_cancel))
-            }
-        },
+    PlayerPickerDialog(
+        title = stringResource(R.string.feature_groups_select_player),
+        groups = state.candidateGroups,
+        query = state.candidateQuery,
+        onQueryChanged = { onEvent(GroupEditUiEvent.CandidateQueryChanged(it)) },
+        onPersonPicked = { onEvent(GroupEditUiEvent.AddExisting(it)) },
+        noCandidatesText = stringResource(R.string.feature_groups_no_other_persons),
+        cancelText = stringResource(R.string.feature_groups_cancel),
+        onDismiss = { onEvent(GroupEditUiEvent.DismissDialogs) },
     )
 }
 

@@ -155,6 +155,20 @@ class GameReducerTest {
     }
 
     @Test
+    fun `after a tie at target the next round decides the winner`() {
+        val state = reducer.reduce(
+            events {
+                start(ruleSet = RuleSet.DEFAULT.copy(targetScore = 100))
+                round(50)
+                round(50)
+                round(60)
+            },
+        )
+        assertEquals(GameStatus.FINISHED, state.status)
+        assertEquals(Team.A, state.winner)
+    }
+
+    @Test
     fun `abandoned game has status abandoned`() {
         val state = reducer.reduce(
             events {

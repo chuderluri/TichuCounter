@@ -1,7 +1,6 @@
 package ch.tichu.counter.core.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,12 +24,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.tichu.counter.core.model.Team
 import ch.tichu.counter.core.model.TichuType
+import ch.tichu.counter.core.ui.R
 import ch.tichu.counter.core.ui.theme.TichuThemeDefaults
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -47,6 +48,8 @@ sealed interface HistoryRowUi {
         val roundNumber: Int,
         val totalA: Int,
         val totalB: Int,
+        val runningA: Int,
+        val runningB: Int,
         val badgesA: ImmutableList<TichuBadgeUi>,
         val badgesB: ImmutableList<TichuBadgeUi>,
         val doubleWin: Team?,
@@ -93,11 +96,11 @@ fun TeamHeader(
             .fillMaxWidth()
             .height(IntrinsicSize.Min),
     ) {
-        TeamHeaderCell(labelA ?: "TEAM A", scoreA, colors.teamA, winner == Team.A, Modifier.weight(1f))
+        TeamHeaderCell(labelA ?: stringResource(R.string.core_ui_team_a), scoreA, colors.teamA, winner == Team.A, Modifier.weight(1f))
         TeamColumnDivider()
         Box(Modifier.width(RoundColumnWidth))
         TeamColumnDivider()
-        TeamHeaderCell(labelB ?: "TEAM B", scoreB, colors.teamB, winner == Team.B, Modifier.weight(1f))
+        TeamHeaderCell(labelB ?: stringResource(R.string.core_ui_team_b), scoreB, colors.teamB, winner == Team.B, Modifier.weight(1f))
     }
 }
 
@@ -124,7 +127,7 @@ fun RoundHistoryTable(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     autoScrollToEnd: Boolean = true,
-    onRoundClick: ((Int) -> Unit)? = null,
+    showRunningTotals: Boolean = true,
 ) {
     LaunchedEffect(rows.size, autoScrollToEnd) {
         if (autoScrollToEnd && rows.isNotEmpty()) listState.animateScrollToItem(rows.lastIndex)
@@ -132,7 +135,7 @@ fun RoundHistoryTable(
     LazyColumn(modifier = modifier, state = listState) {
         items(rows, key = { it.key }, contentType = { it::class }) { row ->
             when (row) {
-                is HistoryRowUi.Round -> RoundRow(row, onRoundClick)
+                is HistoryRowUi.Round -> RoundRow(row, showRunningTotals)
                 is HistoryRowUi.Swap -> SwapRow(row)
             }
         }
@@ -140,15 +143,17 @@ fun RoundHistoryTable(
 }
 
 @Composable
-private fun RoundRow(row: HistoryRowUi.Round, onClick: ((Int) -> Unit)?) {
+private fun RoundRow(row: HistoryRowUi.Round, showRunningTotals: Boolean) {
+    val showRunning = showRunningTotals && row.roundNumber > 1
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .then(if (onClick != null) Modifier.clickable { onClick(row.roundNumber) } else Modifier),
+            .height(IntrinsicSize.Min),
     ) {
         TeamCell(
             total = row.totalA,
+            running = row.runningA,
+            showRunningTotals = showRunning,
             badges = row.badgesA,
             doubleWin = row.doubleWin == Team.A,
             alignBadgesStart = true,
@@ -170,6 +175,8 @@ private fun RoundRow(row: HistoryRowUi.Round, onClick: ((Int) -> Unit)?) {
         TeamColumnDivider()
         TeamCell(
             total = row.totalB,
+            running = row.runningB,
+            showRunningTotals = showRunning,
             badges = row.badgesB,
             doubleWin = row.doubleWin == Team.B,
             alignBadgesStart = false,
@@ -181,6 +188,8 @@ private fun RoundRow(row: HistoryRowUi.Round, onClick: ((Int) -> Unit)?) {
 @Composable
 private fun TeamCell(
     total: Int,
+    running: Int,
+    showRunningTotals: Boolean,
     badges: ImmutableList<TichuBadgeUi>,
     doubleWin: Boolean,
     alignBadgesStart: Boolean,
@@ -193,11 +202,11 @@ private fun TeamCell(
         if (alignBadgesStart) {
             Box(Modifier.weight(1f)) {
                 Badges(badges, doubleWin, Modifier.align(Alignment.CenterStart))
-                ScoreText(total, Modifier.align(Alignment.Center))
+                ScoreText(total, running, showRunningTotals, Modifier.align(Alignment.Center))
             }
         } else {
             Box(Modifier.weight(1f)) {
-                ScoreText(total, Modifier.align(Alignment.Center))
+                ScoreText(total, running, showRunningTotals, Modifier.align(Alignment.Center))
                 Badges(badges, doubleWin, Modifier.align(Alignment.CenterEnd))
             }
         }
@@ -205,13 +214,30 @@ private fun TeamCell(
 }
 
 @Composable
-private fun ScoreText(total: Int, modifier: Modifier) {
-    Text(
-        total.toString(),
+private fun ScoreText(total: Int, running: Int, showRunningTotals: Boolean, modifier: Modifier) {
+    Row(
         modifier = modifier,
-        style = MaterialTheme.typography.bodyLarge,
-        textAlign = TextAlign.Center,
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            total.toString(),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        if (showRunningTotals) {
+            Text(
+                "\u2192",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                running.toString(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @Composable

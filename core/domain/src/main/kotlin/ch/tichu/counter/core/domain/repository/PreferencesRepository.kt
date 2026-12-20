@@ -15,10 +15,4 @@ interface PreferencesRepository {
     suspend fun setThemeMode(mode: ThemeMode)
 
     suspend fun setDefaultTargetScore(score: Int)
-
-    suspend fun setFinishOnTie(enabled: Boolean)
-
-    suspend fun setKeepScreenOn(enabled: Boolean)
-
-    suspend fun setHapticFeedback(enabled: Boolean)
 }

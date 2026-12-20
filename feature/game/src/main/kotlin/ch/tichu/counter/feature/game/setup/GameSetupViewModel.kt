@@ -6,18 +6,19 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import ch.tichu.counter.core.common.Result
 import ch.tichu.counter.core.domain.usecase.game.StartGameUseCase
+import ch.tichu.counter.core.domain.usecase.game.resolveGameGroupId
 import ch.tichu.counter.core.domain.usecase.group.ObserveActiveGroupUseCase
 import ch.tichu.counter.core.domain.usecase.group.ObserveGroupsUseCase
 import ch.tichu.counter.core.domain.usecase.person.ObserveAllGroupMembersUseCase
 import ch.tichu.counter.core.domain.usecase.person.ObserveAllPersonsUseCase
 import ch.tichu.counter.core.domain.usecase.preferences.ObservePreferencesUseCase
-import ch.tichu.counter.core.model.AvatarColor
-import ch.tichu.counter.core.model.GroupId
 import ch.tichu.counter.core.model.LineUp
 import ch.tichu.counter.core.model.RuleSet
 import ch.tichu.counter.core.model.Seat
 import ch.tichu.counter.core.model.SeatOccupant
 import ch.tichu.counter.core.model.Team
+import ch.tichu.counter.core.ui.component.GroupPlayersUi
+import ch.tichu.counter.core.ui.component.MemberCandidateUi
 import ch.tichu.counter.core.ui.navigation.GameSetupRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
@@ -27,7 +28,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -50,13 +50,11 @@ class GameSetupViewModel @Inject constructor(
     private data class Draft(
         val slots: Map<Seat, SeatOccupant?> = Seat.entries.associateWith { null },
         val selectedSeat: Seat? = Seat.A1,
-        val selectedGroupId: GroupId? = null,
         val query: String = "",
         val targetScore: Int? = null,
         val teamNameA: String = "",
         val teamNameB: String = "",
         val isStarting: Boolean = false,
-        val initialised: Boolean = false,
     )
 
     private val fillOrder = Seat.forTeam(Team.A) + Seat.forTeam(Team.B)
@@ -70,30 +68,24 @@ class GameSetupViewModel @Inject constructor(
     private val groupMembers = observeAllGroupMembers()
     private val allPersons = observeAllPersons()
 
-    init {
-        viewModelScope.launch {
-            val active = activeGroup.first()
-            val groupId = active.group?.id ?: groups.first().firstOrNull()?.group?.id
-            draft.update { current ->
-                if (current.initialised) current else current.copy(selectedGroupId = groupId, initialised = true)
-            }
-        }
-    }
+    private val groupsWithActive = combine(groups, activeGroup) { groupList, active -> groupList to active.group?.id }
 
     val state: StateFlow<GameSetupUiState> = combine(
-        groups,
+        groupsWithActive,
         groupMembers,
         allPersons,
         observePreferences(),
         draft,
-    ) { groups, groupMembers, persons, prefs, draft ->
+    ) { (groups, activeGroupId), groupMembers, persons, prefs, draft ->
         val personsById = persons.associateBy { it.id }
         val seated = draft.slots.values.mapNotNull { it?.personIdOrNull }.toSet()
+        val resolvedGroupId = resolveGameGroupId(seated, groups, groupMembers, activeGroupId)
         val orderedGroups = groups
             .map { it.group }
-            .sortedWith(compareBy({ it.id != draft.selectedGroupId }, { it.name.lowercase() }))
+            .sortedWith(compareBy({ it.id != activeGroupId }, { it.name.lowercase() }))
         GameSetupUiState(
-            selectedGroupId = draft.selectedGroupId,
+            resolvedGroupId = resolvedGroupId,
+            resolvedGroupName = groups.firstOrNull { it.group.id == resolvedGroupId }?.group?.name,
             groups = orderedGroups.map { group ->
                 GroupPlayersUi(
                     id = group.id,
@@ -115,7 +107,6 @@ class GameSetupViewModel @Inject constructor(
                         SlotUi.Person(
                             id = occupant.personId,
                             name = person?.name ?: "?",
-                            color = person?.avatarColor ?: AvatarColor.BLUE,
                         )
                     }
                 }
@@ -126,7 +117,7 @@ class GameSetupViewModel @Inject constructor(
             targetScoreOptions = RuleSet.TARGET_SCORE_OPTIONS.toImmutableList(),
             teamNameA = draft.teamNameA,
             teamNameB = draft.teamNameB,
-            isLoading = !draft.initialised,
+            isLoading = false,
             isStarting = draft.isStarting,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GameSetupUiState())
@@ -174,7 +165,7 @@ class GameSetupViewModel @Inject constructor(
     private fun start() {
         val current = draft.value
         if (current.isStarting) return
-        val groupId = current.selectedGroupId
+        val groupId = state.value.resolvedGroupId
         val occupants = Seat.entries.associateWith { seat ->
             current.slots[seat] ?: SeatOccupant.Guest(SeatOccupant.defaultGuestName(seat))
         }

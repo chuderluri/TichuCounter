@@ -15,8 +15,6 @@ import ch.tichu.counter.feature.game.swap.SwapPlayerDialog
 fun NavGraphBuilder.gameGraph(
     onNavigateToSetup: (abandonCurrent: Boolean) -> Unit,
     onNavigateToScoring: (GameId) -> Unit,
-    onOpenGroupPicker: () -> Unit,
-    onNavigateToGroupCreate: () -> Unit,
     onOpenSettings: () -> Unit,
     onNavigateBack: () -> Unit,
     onShowMessage: (String) -> Unit,
@@ -26,8 +24,6 @@ fun NavGraphBuilder.gameGraph(
         HomeScreen(
             onNavigateToSetup = onNavigateToSetup,
             onNavigateToScoring = onNavigateToScoring,
-            onOpenGroupPicker = onOpenGroupPicker,
-            onNavigateToGroupCreate = onNavigateToGroupCreate,
             onOpenSettings = onOpenSettings,
             onBugReport = onBugReport,
         )

@@ -24,9 +24,6 @@ class PreferencesRepositoryImpl @Inject constructor(
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DEFAULT_TARGET_SCORE = intPreferencesKey("default_target_score")
-        val FINISH_ON_TIE = booleanPreferencesKey("finish_on_tie")
-        val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
-        val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val ACTIVE_GROUP_ID = stringPreferencesKey("active_group_id")
     }
@@ -36,9 +33,6 @@ class PreferencesRepositoryImpl @Inject constructor(
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.SYSTEM,
             defaultTargetScore = prefs[Keys.DEFAULT_TARGET_SCORE] ?: RuleSet.DEFAULT.targetScore,
-            finishOnTie = prefs[Keys.FINISH_ON_TIE] ?: RuleSet.DEFAULT.finishOnTie,
-            keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: true,
-            hapticFeedback = prefs[Keys.HAPTIC_FEEDBACK] ?: true,
             onboardingDone = prefs[Keys.ONBOARDING_DONE] ?: false,
             activeGroupId = prefs[Keys.ACTIVE_GROUP_ID]?.let(::GroupId),
         )
@@ -60,17 +54,5 @@ class PreferencesRepositoryImpl @Inject constructor(
 
     override suspend fun setDefaultTargetScore(score: Int) {
         dataStore.edit { it[Keys.DEFAULT_TARGET_SCORE] = score }
-    }
-
-    override suspend fun setFinishOnTie(enabled: Boolean) {
-        dataStore.edit { it[Keys.FINISH_ON_TIE] = enabled }
-    }
-
-    override suspend fun setKeepScreenOn(enabled: Boolean) {
-        dataStore.edit { it[Keys.KEEP_SCREEN_ON] = enabled }
-    }
-
-    override suspend fun setHapticFeedback(enabled: Boolean) {
-        dataStore.edit { it[Keys.HAPTIC_FEEDBACK] = enabled }
     }
 }

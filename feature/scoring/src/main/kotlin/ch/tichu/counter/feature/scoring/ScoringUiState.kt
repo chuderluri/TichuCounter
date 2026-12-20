@@ -1,7 +1,6 @@
 package ch.tichu.counter.feature.scoring
 
 import androidx.compose.runtime.Immutable
-import ch.tichu.counter.core.model.AvatarColor
 import ch.tichu.counter.core.model.GameId
 import ch.tichu.counter.core.model.Seat
 import ch.tichu.counter.core.model.Team
@@ -14,7 +13,6 @@ import kotlinx.collections.immutable.persistentListOf
 data class SeatUi(
     val seat: Seat,
     val name: String,
-    val color: AvatarColor?,
     val isGuest: Boolean,
     val tichu: DraftTichu? = null,
 )
@@ -104,8 +102,6 @@ sealed interface ScoringUiEvent {
 
     data class SwapPlayerRequested(val seat: Seat) : ScoringUiEvent
 
-    data class RoundRowClicked(val roundNumber: Int) : ScoringUiEvent
-
     data object AbandonGameRequested : ScoringUiEvent
 
     data object AbandonGameConfirmed : ScoringUiEvent
@@ -115,8 +111,6 @@ sealed interface ScoringUiEvent {
     data object FinishedDialogDismissed : ScoringUiEvent
 
     data object NewGameClicked : ScoringUiEvent
-
-    data object HomeClicked : ScoringUiEvent
 }
 
 sealed interface ScoringUiEffect {

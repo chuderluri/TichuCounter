@@ -3,7 +3,9 @@ package ch.tichu.counter.feature.history
 import androidx.compose.runtime.Immutable
 import ch.tichu.counter.core.model.GameId
 import ch.tichu.counter.core.model.GameStatus
+import ch.tichu.counter.core.model.GroupId
 import ch.tichu.counter.core.model.Team
+import ch.tichu.counter.core.ui.component.GroupOption
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.Instant
@@ -27,8 +29,10 @@ data class GameListRowUi(
 @Immutable
 data class GameListUiState(
     val groupName: String? = null,
+    val groups: ImmutableList<GroupOption> = persistentListOf(),
     val games: ImmutableList<GameListRowUi> = persistentListOf(),
     val pendingDelete: GameListRowUi? = null,
+    val showAbandoned: Boolean = false,
     val isLoading: Boolean = true,
 )
 
@@ -41,11 +45,11 @@ sealed interface GameListUiEvent {
 
     data object DeleteDismissed : GameListUiEvent
 
-    data object SwitchGroupClicked : GameListUiEvent
+    data class GroupSelected(val groupId: GroupId) : GameListUiEvent
+
+    data object ToggleAbandoned : GameListUiEvent
 }
 
 sealed interface GameListUiEffect {
     data class NavigateToDetail(val gameId: GameId) : GameListUiEffect
-
-    data object OpenGroupPicker : GameListUiEffect
 }

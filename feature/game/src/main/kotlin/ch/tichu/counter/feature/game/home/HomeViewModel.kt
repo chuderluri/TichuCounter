@@ -3,14 +3,10 @@ package ch.tichu.counter.feature.game.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.tichu.counter.core.domain.usecase.game.ObserveCurrentGameUseCase
-import ch.tichu.counter.core.domain.usecase.group.ObserveActiveGroupUseCase
 import ch.tichu.counter.core.domain.usecase.group.ObserveGroupUseCase
-import ch.tichu.counter.core.domain.usecase.group.ObserveGroupsUseCase
-import ch.tichu.counter.core.domain.usecase.group.SetActiveGroupUseCase
 import ch.tichu.counter.core.model.GameSummary
 import ch.tichu.counter.core.model.Team
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,11 +21,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    observeActiveGroup: ObserveActiveGroupUseCase,
     observeCurrentGame: ObserveCurrentGameUseCase,
     observeGroup: ObserveGroupUseCase,
-    observeGroups: ObserveGroupsUseCase,
-    private val setActiveGroup: SetActiveGroupUseCase,
 ) : ViewModel() {
 
     private val showAbandon = MutableStateFlow(false)
@@ -46,21 +39,9 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    val state: StateFlow<HomeUiState> = combine(
-        observeActiveGroup(),
-        observeGroups(),
-        currentGameWithGroup,
-        showAbandon,
-    ) { active, groups, (summary, gameGroupName), showAbandon ->
-        val groupGame = summary
-            ?.takeIf { it.game.groupId != null }
-            ?.toUi(gameGroupName, isOtherGroup = summary.game.groupId != active.group?.id)
+    val state: StateFlow<HomeUiState> = combine(currentGameWithGroup, showAbandon) { (summary, gameGroupName), showAbandon ->
         HomeUiState(
-            groupName = active.group?.name,
-            groups = groups.map {
-                GroupUi(id = it.group.id, name = it.group.name, isActive = it.group.id == active.group?.id)
-            }.toImmutableList(),
-            groupGame = groupGame,
+            groupGame = summary?.takeIf { it.game.groupId != null }?.toUi(gameGroupName),
             gameInProgress = summary != null,
             showAbandonConfirmation = showAbandon,
             isLoading = false,
@@ -89,10 +70,6 @@ class HomeViewModel @Inject constructor(
                 showAbandon.value = false
                 pendingAction.value = null
             }
-            is HomeUiEvent.GroupSelected -> viewModelScope.launch {
-                setActiveGroup(event.groupId)
-            }
-            HomeUiEvent.CreateGroupClicked -> send(HomeUiEffect.NavigateToGroupCreate)
             HomeUiEvent.SettingsClicked -> send(HomeUiEffect.OpenSettings)
         }
     }
@@ -101,7 +78,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { _effects.send(effect) }
     }
 
-    private fun GameSummary.toUi(groupName: String?, isOtherGroup: Boolean) = CurrentGameUi(
+    private fun GameSummary.toUi(groupName: String?) = CurrentGameUi(
         gameId = game.id,
         scoreA = scoreA,
         scoreB = scoreB,
@@ -110,6 +87,5 @@ class HomeViewModel @Inject constructor(
         roundNumber = roundCount + 1,
         startedAt = game.createdAt,
         groupName = groupName,
-        isOtherGroup = isOtherGroup,
     )
 }

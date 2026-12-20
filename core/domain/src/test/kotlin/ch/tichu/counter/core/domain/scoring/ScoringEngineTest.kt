@@ -112,12 +112,6 @@ class ScoringEngineTest {
             val result = score(RoundInput(cards(50)), previousA = 950, previousB = 950)
             assertEquals(FinishResult.Continue, engine.winner(result.runningScoreA, result.runningScoreB, rules))
         }
-
-        @Test
-        fun `12b - tie at target finishes as draw when finishOnTie`() {
-            val tieRules = rules.copy(finishOnTie = true)
-            assertEquals(FinishResult.Finished(null), engine.winner(1000, 1000, tieRules))
-        }
     }
 
     @Nested

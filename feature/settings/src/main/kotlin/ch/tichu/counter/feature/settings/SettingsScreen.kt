@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -19,7 +20,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -34,9 +34,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.tichu.counter.core.domain.debug.DemoDataSet
 import ch.tichu.counter.core.model.ThemeMode
-import ch.tichu.counter.core.ui.component.BugReportActionButton
-import ch.tichu.counter.core.ui.util.CollectEffects
+import ch.tichu.counter.core.ui.component.TopBarActionsMenu
 import ch.tichu.counter.core.ui.util.appVersionName
 import ch.tichu.counter.feature.settings.R
 
@@ -44,18 +44,10 @@ import ch.tichu.counter.feature.settings.R
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
-    onOpenGroupPicker: () -> Unit,
-    onOpenGroupManagement: () -> Unit,
     onBugReport: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    CollectEffects(viewModel.effects) { effect ->
-        when (effect) {
-            SettingsUiEffect.OpenGroupPicker -> onOpenGroupPicker()
-            SettingsUiEffect.OpenGroupManagement -> onOpenGroupManagement()
-        }
-    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -66,7 +58,7 @@ fun SettingsScreen(
                     }
                 },
                 actions = {
-                    BugReportActionButton(onBugReport)
+                    TopBarActionsMenu(onBugReport)
                 },
             )
         },
@@ -83,33 +75,11 @@ fun SettingsContent(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit, 
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        SectionTitle(stringResource(R.string.feature_settings_group))
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.feature_settings_active_group)) },
-            supportingContent = { Text(state.activeGroupName ?: "Quick play") },
-            trailingContent = { Text("›", style = MaterialTheme.typography.titleLarge) },
-            modifier = Modifier.clickable { onEvent(SettingsUiEvent.ActiveGroupClicked) },
-        )
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.feature_settings_manage_groups)) },
-            trailingContent = { Text("›", style = MaterialTheme.typography.titleLarge) },
-            modifier = Modifier.clickable { onEvent(SettingsUiEvent.ManageGroupsClicked) },
-        )
-        HorizontalDivider()
         SectionTitle(stringResource(R.string.feature_settings_game))
         TargetScoreSetting(state, onEvent)
-        ToggleItem(stringResource(R.string.feature_settings_finish_on_tie), state.finishOnTie) {
-            onEvent(SettingsUiEvent.FinishOnTieChanged(it))
-        }
         HorizontalDivider()
         SectionTitle(stringResource(R.string.feature_settings_display))
         ThemeSetting(state, onEvent)
-        ToggleItem(stringResource(R.string.feature_settings_keep_screen_on), state.keepScreenOn) {
-            onEvent(SettingsUiEvent.KeepScreenOnChanged(it))
-        }
-        ToggleItem(stringResource(R.string.feature_settings_haptic), state.hapticFeedback) {
-            onEvent(SettingsUiEvent.HapticChanged(it))
-        }
         HorizontalDivider()
         SectionTitle(stringResource(R.string.feature_settings_about))
         ListItem(
@@ -121,8 +91,76 @@ fun SettingsContent(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit, 
         )
         ListItem(
             headlineContent = { Text(stringResource(R.string.feature_settings_tichu_credits)) },
-            trailingContent = { Text("›", style = MaterialTheme.typography.titleLarge) },
+            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
             modifier = Modifier.clickable { showCredits = true },
+        )
+        if (BuildConfig.DEBUG) {
+            HorizontalDivider()
+            SectionTitle(stringResource(R.string.feature_settings_debug))
+            DemoDataItem(
+                title = stringResource(R.string.feature_settings_debug_empty),
+                hint = stringResource(R.string.feature_settings_debug_empty_hint),
+                enabled = !state.demoDataBusy,
+                onClick = { onEvent(SettingsUiEvent.DemoDataClicked(DemoDataSet.EMPTY)) },
+            )
+            DemoDataItem(
+                title = stringResource(R.string.feature_settings_debug_small),
+                hint = stringResource(R.string.feature_settings_debug_small_hint),
+                enabled = !state.demoDataBusy,
+                onClick = { onEvent(SettingsUiEvent.DemoDataClicked(DemoDataSet.SMALL)) },
+            )
+            DemoDataItem(
+                title = stringResource(R.string.feature_settings_debug_full),
+                hint = stringResource(R.string.feature_settings_debug_full_hint),
+                enabled = !state.demoDataBusy,
+                onClick = { onEvent(SettingsUiEvent.DemoDataClicked(DemoDataSet.FULL)) },
+            )
+        }
+    }
+    state.pendingDemoData?.takeIf { BuildConfig.DEBUG }?.let { pending ->
+        val isEmpty = pending == DemoDataSet.EMPTY
+        AlertDialog(
+            onDismissRequest = { onEvent(SettingsUiEvent.DemoDataDismissed) },
+            title = {
+                Text(
+                    stringResource(
+                        if (isEmpty) {
+                            R.string.feature_settings_debug_confirm_empty_title
+                        } else {
+                            R.string.feature_settings_debug_confirm_title
+                        },
+                    ),
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (isEmpty) {
+                            R.string.feature_settings_debug_confirm_empty_message
+                        } else {
+                            R.string.feature_settings_debug_confirm_message
+                        },
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onEvent(SettingsUiEvent.DemoDataConfirmed) }) {
+                    Text(
+                        stringResource(
+                            if (isEmpty) {
+                                R.string.feature_settings_debug_delete
+                            } else {
+                                R.string.feature_settings_debug_confirm
+                            },
+                        ),
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onEvent(SettingsUiEvent.DemoDataDismissed) }) {
+                    Text(stringResource(R.string.feature_settings_cancel))
+                }
+            },
         )
     }
     if (showCredits) {
@@ -150,20 +188,21 @@ fun SettingsContent(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit, 
 }
 
 @Composable
+private fun DemoDataItem(title: String, hint: String, enabled: Boolean, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(hint) },
+        modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
+    )
+}
+
+@Composable
 private fun SectionTitle(text: String) {
     Text(
         text.uppercase(),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
-    )
-}
-
-@Composable
-private fun ToggleItem(title: String, checked: Boolean, onChanged: (Boolean) -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onChanged) },
     )
 }
 

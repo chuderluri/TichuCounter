@@ -3,9 +3,6 @@ package ch.tichu.counter.core.ui.navigation
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object GroupPickerRoute
-
-@Serializable
 data class GroupEditRoute(val groupId: String? = null)
 
 @Serializable
@@ -21,7 +18,7 @@ data object PlayersGraphRoute
 data object PlayerListRoute
 
 @Serializable
-data class PlayerEditRoute(val personId: String? = null)
+data class PlayerEditRoute(val personId: String)
 
 @Serializable
 data class GameSetupRoute(val abandonCurrent: Boolean = false)

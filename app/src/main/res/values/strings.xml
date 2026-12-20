@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tichu Counter</string>
+    <string name="app_nav_play">Play</string>
+    <string name="app_nav_players">Groups</string>
+    <string name="app_nav_history">History</string>
+    <string name="app_nav_stats">Stats</string>
 </resources>

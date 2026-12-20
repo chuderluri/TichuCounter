@@ -4,4 +4,7 @@ plugins {
 
 android {
     namespace = "ch.tichu.counter.feature.settings"
+    buildFeatures {
+        buildConfig = true
+    }
 }

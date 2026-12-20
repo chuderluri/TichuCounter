@@ -26,14 +26,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Redo
-import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -42,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -52,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +72,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,15 +80,19 @@ import ch.tichu.counter.core.model.GameId
 import ch.tichu.counter.core.model.Seat
 import ch.tichu.counter.core.model.Team
 import ch.tichu.counter.core.model.TichuType
-import ch.tichu.counter.core.ui.component.BugReportActionButton
+import ch.tichu.counter.core.ui.component.HistoryRowUi
 import ch.tichu.counter.core.ui.component.Keypad
 import ch.tichu.counter.core.ui.component.KeypadKey
 import ch.tichu.counter.core.ui.component.RoundHistoryTable
 import ch.tichu.counter.core.ui.component.TeamHeader
+import ch.tichu.counter.core.ui.component.TichuBadgeUi
+import ch.tichu.counter.core.ui.component.TopBarActionsMenu
+import ch.tichu.counter.core.ui.theme.TichuTheme
 import ch.tichu.counter.core.ui.theme.TichuThemeDefaults
 import ch.tichu.counter.core.ui.util.CollectEffects
 import ch.tichu.counter.core.ui.util.signed
 import ch.tichu.counter.feature.scoring.R
+import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,11 +119,21 @@ fun ScoringScreen(
         }
     }
     BackHandler(enabled = state.status == ScoringStatus.IN_PROGRESS) { onNavigateBack() }
+    var showRunningTotals by rememberSaveable { mutableStateOf(true) }
     Scaffold(
-        topBar = { ScoringTopBar(state, viewModel::onEvent, onNavigateBack, onBugReport) },
+        topBar = {
+            ScoringTopBar(
+                state = state,
+                onEvent = viewModel::onEvent,
+                onNavigateBack = onNavigateBack,
+                onBugReport = onBugReport,
+                showRunningTotals = showRunningTotals,
+                onToggleRunningTotals = { showRunningTotals = !showRunningTotals },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        ScoringContent(state, viewModel::onEvent, Modifier.padding(padding))
+        ScoringContent(state, viewModel::onEvent, Modifier.padding(padding), showRunningTotals)
     }
 }
 
@@ -125,44 +144,69 @@ private fun ScoringTopBar(
     onEvent: (ScoringUiEvent) -> Unit,
     onNavigateBack: () -> Unit,
     onBugReport: () -> Unit,
+    showRunningTotals: Boolean,
+    onToggleRunningTotals: () -> Unit,
 ) {
-    var moreExpanded by remember { mutableStateOf(false) }
     TopAppBar(
         title = { Text(stringResource(R.string.feature_scoring_round, state.roundNumber)) },
         navigationIcon = {
             IconButton(onClick = onNavigateBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.feature_scoring_back))
             }
         },
         actions = {
             IconButton(onClick = { onEvent(ScoringUiEvent.Undo) }, enabled = state.canUndo) {
-                Icon(Icons.Default.Undo, contentDescription = stringResource(R.string.feature_scoring_undo))
+                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.feature_scoring_undo))
             }
             IconButton(onClick = { onEvent(ScoringUiEvent.Redo) }, enabled = state.canRedo) {
-                Icon(Icons.Default.Redo, contentDescription = stringResource(R.string.feature_scoring_redo))
+                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.feature_scoring_redo))
             }
-            BugReportActionButton(onBugReport)
-            Box {
-                IconButton(onClick = { moreExpanded = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.feature_scoring_more))
-                }
-                DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.feature_scoring_abandon)) },
-                        onClick = {
-                            moreExpanded = false
-                            onEvent(ScoringUiEvent.AbandonGameRequested)
-                        },
-                    )
-                }
+            TopBarActionsMenu(onBugReport) { close ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (showRunningTotals) {
+                                    R.string.feature_scoring_hide_totals
+                                } else {
+                                    R.string.feature_scoring_show_totals
+                                },
+                            ),
+                        )
+                    },
+                    leadingIcon = if (showRunningTotals) {
+                        {
+                            Icon(Icons.Default.Check, contentDescription = null)
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        close()
+                        onToggleRunningTotals()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.feature_scoring_abandon)) },
+                    onClick = {
+                        close()
+                        onEvent(ScoringUiEvent.AbandonGameRequested)
+                    },
+                )
             }
         },
     )
 }
 
 @Composable
-fun ScoringContent(state: ScoringUiState, onEvent: (ScoringUiEvent) -> Unit, modifier: Modifier = Modifier) {
+fun ScoringContent(
+    state: ScoringUiState,
+    onEvent: (ScoringUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    showRunningTotals: Boolean = true,
+) {
     if (state.status == ScoringStatus.LOADING) return
+    var inputVisible by rememberSaveable { mutableStateOf(true) }
     Column(modifier.fillMaxSize()) {
         TeamHeader(
             scoreA = state.scoreA,
@@ -178,29 +222,73 @@ fun ScoringContent(state: ScoringUiState, onEvent: (ScoringUiEvent) -> Unit, mod
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            onRoundClick = { onEvent(ScoringUiEvent.RoundRowClicked(it)) },
+            showRunningTotals = showRunningTotals,
         )
-        HorizontalDivider()
-        PlayerSection(state, onEvent)
-        HorizontalDivider()
-        RoundInput(state, onEvent)
-        Keypad(
-            onKey = { key ->
-                when (key) {
-                    is KeypadKey.Digit -> onEvent(ScoringUiEvent.Digit(key.value))
-                    KeypadKey.Backspace -> onEvent(ScoringUiEvent.Backspace)
-                    KeypadKey.ToggleSign -> onEvent(ScoringUiEvent.ToggleSign)
-                    KeypadKey.Confirm -> onEvent(ScoringUiEvent.ConfirmRound)
+        if (inputVisible) {
+            HorizontalDivider()
+            PlayerSection(state, onEvent)
+            HorizontalDivider()
+            RoundInput(state, onEvent)
+            Keypad(
+                onKey = { key ->
+                    when (key) {
+                        is KeypadKey.Digit -> onEvent(ScoringUiEvent.Digit(key.value))
+                        KeypadKey.Backspace -> onEvent(ScoringUiEvent.Backspace)
+                        KeypadKey.ToggleSign -> onEvent(ScoringUiEvent.ToggleSign)
+                        KeypadKey.Confirm -> onEvent(ScoringUiEvent.ConfirmRound)
+                    }
+                },
+                enabled = state.isKeypadEnabled,
+                backspaceEnabled = state.status == ScoringStatus.IN_PROGRESS,
+                confirmEnabled = state.isConfirmEnabled,
+                confirmLabel = stringResource(R.string.feature_scoring_confirm),
+                trailingAction = { actionModifier ->
+                    Box(actionModifier, contentAlignment = Alignment.Center) {
+                        IconButton(
+                            onClick = { inputVisible = false },
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowDown,
+                                contentDescription = stringResource(R.string.feature_scoring_hide_input),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                },
+            )
+        } else {
+            HorizontalDivider()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Spacer(Modifier.weight(3f))
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(36.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    IconButton(
+                        onClick = { inputVisible = true },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.KeyboardArrowUp,
+                            contentDescription = stringResource(R.string.feature_scoring_show_input),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
-            },
-            enabled = state.isKeypadEnabled,
-            backspaceEnabled = state.status == ScoringStatus.IN_PROGRESS,
-            confirmEnabled = state.isConfirmEnabled,
-            confirmLabel = stringResource(R.string.feature_scoring_confirm),
-        )
+            }
+        }
     }
     if (state.showAbandonConfirmation) AbandonDialog(onEvent)
-    if (state.showFinishedDialog) FinishedDialog(state, onEvent)
+    if (state.showFinishedDialog) {
+        FinishedDialog(state, onEvent, onClose = { inputVisible = false })
+    }
     state.tichuEditor?.let { TichuSheet(it, onEvent) }
 }
 
@@ -372,7 +460,6 @@ private val DoubleWinButtonHeight = 40.dp
 @Composable
 private fun TichuSheet(editor: TichuEditorUi, onEvent: (ScoringUiEvent) -> Unit) {
     ModalBottomSheet(onDismissRequest = { onEvent(ScoringUiEvent.TichuEditorDismissed) }) {
-        val swapLabel = stringResource(R.string.feature_scoring_swap_player)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -394,14 +481,17 @@ private fun TichuSheet(editor: TichuEditorUi, onEvent: (ScoringUiEvent) -> Unit)
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                IconButton(
-                    onClick = { onEvent(ScoringUiEvent.SwapPlayerRequested(editor.seat)) },
-                    modifier = Modifier.semantics { this.contentDescription = swapLabel },
-                ) {
-                    Text("⇄", style = MaterialTheme.typography.titleLarge)
-                }
+                Spacer(Modifier.width(48.dp))
             }
             HorizontalDivider()
+            OutlinedButton(
+                onClick = { onEvent(ScoringUiEvent.SwapPlayerRequested(editor.seat)) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Default.SwapHoriz, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.feature_scoring_swap_player))
+            }
             TichuOptionButton(
                 label = stringResource(R.string.feature_scoring_no_call),
                 selected = editor.current == null,
@@ -619,11 +709,10 @@ private fun AbandonDialog(onEvent: (ScoringUiEvent) -> Unit) {
 }
 
 @Composable
-private fun FinishedDialog(state: ScoringUiState, onEvent: (ScoringUiEvent) -> Unit) {
+private fun FinishedDialog(state: ScoringUiState, onEvent: (ScoringUiEvent) -> Unit, onClose: () -> Unit) {
     val title = when (state.winner) {
         Team.A -> stringResource(R.string.feature_scoring_finished_title_a)
-        Team.B -> stringResource(R.string.feature_scoring_finished_title_b)
-        null -> stringResource(R.string.feature_scoring_finished_draw)
+        else -> stringResource(R.string.feature_scoring_finished_title_b)
     }
     val winnerSeats = state.winner?.let { Seat.forTeam(it) }.orEmpty()
     val winners = winnerSeats.mapNotNull { state.seat(it)?.name }.joinToString(" · ")
@@ -659,11 +748,10 @@ private fun FinishedDialog(state: ScoringUiState, onEvent: (ScoringUiEvent) -> U
                     Text(stringResource(R.string.feature_scoring_new_game))
                 }
                 TextButton(
-                    onClick = { onEvent(ScoringUiEvent.HomeClicked) },
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.feature_scoring_home)) }
-                TextButton(
-                    onClick = { onEvent(ScoringUiEvent.FinishedDialogDismissed) },
+                    onClick = {
+                        onClose()
+                        onEvent(ScoringUiEvent.FinishedDialogDismissed)
+                    },
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(stringResource(R.string.feature_scoring_close))
@@ -671,4 +759,44 @@ private fun FinishedDialog(state: ScoringUiState, onEvent: (ScoringUiEvent) -> U
             }
         },
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ScoringContentPreview() {
+    TichuTheme {
+        ScoringContent(
+            state = ScoringUiState(
+                status = ScoringStatus.IN_PROGRESS,
+                scoreA = 220,
+                scoreB = 80,
+                roundNumber = 3,
+                teamNameA = "Sparrows",
+                teamNameB = "Falcons",
+                seats = persistentListOf(
+                    SeatUi(Seat.A1, "Anna", isGuest = false, tichu = DraftTichu(TichuType.SMALL, success = true)),
+                    SeatUi(Seat.A2, "Cleo", isGuest = false),
+                    SeatUi(Seat.B1, "Ben", isGuest = false),
+                    SeatUi(Seat.B2, "Dan", isGuest = false),
+                ),
+                history = persistentListOf(
+                    HistoryRowUi.Round(1, 60, 40, 60, 40, persistentListOf(), persistentListOf(), null),
+                    HistoryRowUi.Round(
+                        2,
+                        160,
+                        40,
+                        220,
+                        80,
+                        persistentListOf(TichuBadgeUi(TichuType.SMALL, success = true)),
+                        persistentListOf(),
+                        null,
+                    ),
+                ),
+                enteredA = "60",
+                activeTeam = Team.A,
+                canUndo = true,
+            ),
+            onEvent = {},
+        )
+    }
 }

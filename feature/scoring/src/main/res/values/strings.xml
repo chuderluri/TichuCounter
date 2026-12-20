@@ -3,7 +3,6 @@
     <string name="feature_scoring_round">Round %1$d</string>
     <string name="feature_scoring_undo">Undo</string>
     <string name="feature_scoring_redo">Redo</string>
-    <string name="feature_scoring_more">More options</string>
     <string name="feature_scoring_double_win">Double win</string>
     <string name="feature_scoring_no_call">No call</string>
     <string name="feature_scoring_small_made">Tichu ✓ made</string>
@@ -26,11 +25,12 @@
     <string name="feature_scoring_error">Check the entered round</string>
     <string name="feature_scoring_finished_title_a">Team A wins</string>
     <string name="feature_scoring_finished_title_b">Team B wins</string>
-    <string name="feature_scoring_finished_draw">It is a draw</string>
     <string name="feature_scoring_rounds_duration">%1$d rounds · %2$d min</string>
     <string name="feature_scoring_new_game">New game</string>
-    <string name="feature_scoring_home">Home</string>
     <string name="feature_scoring_close">Close</string>
-    <string name="feature_scoring_game_finished">Game finished</string>
-    <string name="feature_scoring_guest">Guest</string>
+    <string name="feature_scoring_hide_input">Hide input</string>
+    <string name="feature_scoring_show_input">Show input</string>
+    <string name="feature_scoring_back">Back</string>
+    <string name="feature_scoring_hide_totals">Hide running totals</string>
+    <string name="feature_scoring_show_totals">Show running totals</string>
 </resources>

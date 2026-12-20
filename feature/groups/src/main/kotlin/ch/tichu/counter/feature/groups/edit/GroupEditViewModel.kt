@@ -9,13 +9,16 @@ import ch.tichu.counter.core.domain.DomainError
 import ch.tichu.counter.core.domain.usecase.group.AddGroupMemberUseCase
 import ch.tichu.counter.core.domain.usecase.group.ArchiveGroupUseCase
 import ch.tichu.counter.core.domain.usecase.group.ObserveGroupUseCase
+import ch.tichu.counter.core.domain.usecase.group.ObserveGroupsUseCase
 import ch.tichu.counter.core.domain.usecase.group.RemoveGroupMemberUseCase
 import ch.tichu.counter.core.domain.usecase.group.RenameGroupUseCase
 import ch.tichu.counter.core.domain.usecase.person.CreatePersonUseCase
-import ch.tichu.counter.core.domain.usecase.person.ObserveAllPersonsUseCase
+import ch.tichu.counter.core.domain.usecase.person.ObserveAllGroupMembersUseCase
 import ch.tichu.counter.core.domain.usecase.person.ObserveGroupMembersUseCase
 import ch.tichu.counter.core.model.AvatarColor
 import ch.tichu.counter.core.model.GroupId
+import ch.tichu.counter.core.ui.component.GroupPlayersUi
+import ch.tichu.counter.core.ui.component.MemberCandidateUi
 import ch.tichu.counter.core.ui.navigation.GroupEditRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
@@ -35,7 +38,8 @@ class GroupEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeGroup: ObserveGroupUseCase,
     observeMembers: ObserveGroupMembersUseCase,
-    observeAllPersons: ObserveAllPersonsUseCase,
+    observeGroups: ObserveGroupsUseCase,
+    observeAllGroupMembers: ObserveAllGroupMembersUseCase,
     private val renameGroup: RenameGroupUseCase,
     private val archiveGroup: ArchiveGroupUseCase,
     private val addMember: AddGroupMemberUseCase,
@@ -51,6 +55,7 @@ class GroupEditViewModel @Inject constructor(
         val name: String? = null,
         val nameError: Boolean = false,
         val showAddExisting: Boolean = false,
+        val candidateQuery: String = "",
         val showAddNew: Boolean = false,
         val newPersonName: String = "",
         val newPersonError: Boolean = false,
@@ -63,9 +68,10 @@ class GroupEditViewModel @Inject constructor(
     val state: StateFlow<GroupEditUiState> = combine(
         observeGroup(groupId),
         observeMembers(groupId, includeArchived = false),
-        observeAllPersons(includeArchived = false),
+        observeGroups(),
+        observeAllGroupMembers(),
         draft,
-    ) { group, members, allPersons, draft ->
+    ) { group, members, groups, groupMembers, draft ->
         if (group == null) return@combine GroupEditUiState(isLoading = true)
         val memberIds = members.map { it.person.id }.toSet()
         GroupEditUiState(
@@ -74,14 +80,31 @@ class GroupEditViewModel @Inject constructor(
             originalName = group.name,
             isArchived = group.isArchived,
             members = members.map {
-                MemberUi(it.person.id, it.person.name, it.person.avatarColor, it.isInCurrentGame)
+                MemberUi(it.person.id, it.person.name, it.isInCurrentGame)
             }.toImmutableList(),
-            candidates = allPersons.filter { it.id !in memberIds }
-                .map { CandidateUi(it.id, it.name, it.avatarColor) }
+            candidateGroups = groups
+                .filter { it.group.id != groupId && !it.group.isArchived }
+                .map { summary ->
+                    GroupPlayersUi(
+                        id = summary.group.id,
+                        name = summary.group.name,
+                        players = groupMembers[summary.group.id]
+                            .orEmpty()
+                            .filter { it.id !in memberIds }
+                            .filter {
+                                draft.candidateQuery.isBlank() ||
+                                    it.name.contains(draft.candidateQuery, ignoreCase = true)
+                            }
+                            .sortedBy { it.name.lowercase() }
+                            .map { MemberCandidateUi(it.id, it.name, isSeated = false) }
+                            .toImmutableList(),
+                    )
+                }
                 .toImmutableList(),
             nameError = draft.nameError,
             isLoading = false,
             showAddExisting = draft.showAddExisting,
+            candidateQuery = draft.candidateQuery,
             showAddNew = draft.showAddNew,
             newPersonName = draft.newPersonName,
             newPersonError = draft.newPersonError,
@@ -92,17 +115,11 @@ class GroupEditViewModel @Inject constructor(
         when (event) {
             is GroupEditUiEvent.NameChanged -> draft.update { it.copy(name = event.name, nameError = false) }
             GroupEditUiEvent.Save -> viewModelScope.launch {
-                val name = draft.value.name ?: return@launch
+                val name = draft.value.name ?: state.value.name
                 when (renameGroup(groupId, name)) {
-                    is Result.Success -> {
-                        draft.update { it.copy(name = null) }
-                        _effects.send(GroupEditUiEffect.ShowMessage(GroupEditUiEffect.Message.SAVED))
-                    }
+                    is Result.Success -> _effects.send(GroupEditUiEffect.NavigateBack)
                     is Result.Failure -> draft.update { it.copy(nameError = true) }
                 }
-            }
-            is GroupEditUiEvent.EditMember -> viewModelScope.launch {
-                _effects.send(GroupEditUiEffect.NavigateToPlayerEdit(event.personId))
             }
             is GroupEditUiEvent.RemoveMember -> viewModelScope.launch {
                 val result = removeMember(groupId, event.personId)
@@ -110,7 +127,8 @@ class GroupEditViewModel @Inject constructor(
                     _effects.send(GroupEditUiEffect.ShowMessage(GroupEditUiEffect.Message.PERSON_IN_GAME))
                 }
             }
-            GroupEditUiEvent.AddExistingClicked -> draft.update { it.copy(showAddExisting = true) }
+            GroupEditUiEvent.AddExistingClicked -> draft.update { it.copy(showAddExisting = true, candidateQuery = "") }
+            is GroupEditUiEvent.CandidateQueryChanged -> draft.update { it.copy(candidateQuery = event.query) }
             is GroupEditUiEvent.AddExisting -> viewModelScope.launch {
                 addMember(groupId, event.personId)
                 draft.update { it.copy(showAddExisting = false) }
@@ -124,7 +142,7 @@ class GroupEditViewModel @Inject constructor(
                     is Result.Failure -> draft.update { it.copy(newPersonError = true) }
                 }
             }
-            GroupEditUiEvent.DismissDialogs -> draft.update { it.copy(showAddExisting = false, showAddNew = false) }
+            GroupEditUiEvent.DismissDialogs -> draft.update { it.copy(showAddExisting = false, showAddNew = false, candidateQuery = "") }
             GroupEditUiEvent.ToggleArchive -> viewModelScope.launch {
                 archiveGroup(groupId, !state.value.isArchived)
                 _effects.send(GroupEditUiEffect.NavigateBack)

@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,7 +36,6 @@ import ch.tichu.counter.core.ui.navigation.GameListRoute
 import ch.tichu.counter.core.ui.navigation.GameSetupRoute
 import ch.tichu.counter.core.ui.navigation.GroupCreateRoute
 import ch.tichu.counter.core.ui.navigation.GroupEditRoute
-import ch.tichu.counter.core.ui.navigation.GroupPickerRoute
 import ch.tichu.counter.core.ui.navigation.HomeRoute
 import ch.tichu.counter.core.ui.navigation.LeaderboardRoute
 import ch.tichu.counter.core.ui.navigation.PlayerEditRoute
@@ -64,7 +64,7 @@ import javax.inject.Inject
 
 private data class BottomDestination<T : Any>(
     val route: T,
-    val label: String,
+    @androidx.annotation.StringRes val labelRes: Int,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
 )
 
@@ -81,10 +81,10 @@ fun TichuApp(
     val showBottomBar = destination?.isBottomDestination() == true
     val bottomDestinations = remember {
         listOf(
-            BottomDestination(HomeRoute, "Play", Icons.Default.PlayArrow),
-            BottomDestination(PlayerListRoute, "Players", Icons.Default.Group),
-            BottomDestination(GameListRoute, "History", Icons.Default.History),
-            BottomDestination(LeaderboardRoute, "Stats", Icons.Default.BarChart),
+            BottomDestination(HomeRoute, R.string.app_nav_play, Icons.Default.PlayArrow),
+            BottomDestination(PlayerListRoute, R.string.app_nav_players, Icons.Default.Group),
+            BottomDestination(GameListRoute, R.string.app_nav_history, Icons.Default.History),
+            BottomDestination(LeaderboardRoute, R.string.app_nav_stats, Icons.Default.BarChart),
         )
     }
     val onBugReport = {
@@ -98,6 +98,7 @@ fun TichuApp(
             if (showBottomBar) {
                 NavigationBar {
                     bottomDestinations.forEach { item ->
+                        val label = stringResource(item.labelRes)
                         NavigationBarItem(
                             selected = destination.hasRoute(item.route::class),
                             onClick = {
@@ -107,8 +108,8 @@ fun TichuApp(
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(item.icon, contentDescription = item.label) },
-                            label = { Text(item.label) },
+                            icon = { Icon(item.icon, contentDescription = label) },
+                            label = { Text(label) },
                         )
                     }
                 }
@@ -121,9 +122,6 @@ fun TichuApp(
             modifier = Modifier.padding(padding),
         ) {
             groupsGraph(
-                onNavigateToHome = { navController.navigate(HomeRoute) { popUpTo(GroupPickerRoute) { inclusive = true } } },
-                onNavigateToGroupEdit = { groupId -> navController.navigate(GroupEditRoute(groupId?.value)) },
-                onNavigateToPlayerEdit = { personId -> navController.navigate(PlayerEditRoute(personId.value)) },
                 onNavigateBack = { navController.popBackStack() },
                 onBugReport = onBugReport,
             )
@@ -136,16 +134,15 @@ fun TichuApp(
                         popUpTo<GameSetupRoute> { inclusive = true }
                     }
                 },
-                onOpenGroupPicker = { navController.navigate(GroupPickerRoute) },
-                onNavigateToGroupCreate = { navController.navigate(GroupCreateRoute) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
                 onNavigateBack = { navController.popBackStack() },
                 onShowMessage = {},
                 onBugReport = onBugReport,
             )
             playersGraph(
-                onNavigateToEdit = { personId -> navController.navigate(PlayerEditRoute(personId?.value)) },
-                onOpenGroupPicker = { navController.navigate(GroupPickerRoute) },
+                onNavigateToEdit = { personId -> navController.navigate(PlayerEditRoute(personId.value)) },
+                onNavigateToGroupCreate = { navController.navigate(GroupCreateRoute) },
+                onNavigateToGroupEdit = { groupId -> navController.navigate(GroupEditRoute(groupId.value)) },
                 onNavigateBack = { navController.popBackStack() },
                 onBugReport = onBugReport,
             )
@@ -159,19 +156,14 @@ fun TichuApp(
             )
             historyGraph(
                 onNavigateToDetail = { gameId -> navController.navigate(GameDetailRoute(gameId.value)) },
-                onNavigateToScoring = { gameId -> navController.navigate(ScoringRoute(gameId.value)) },
-                onOpenGroupPicker = { navController.navigate(GroupPickerRoute) },
                 onNavigateBack = { navController.popBackStack() },
                 onBugReport = onBugReport,
             )
             statisticsGraph(
-                onOpenGroupPicker = { navController.navigate(GroupPickerRoute) },
                 onBugReport = onBugReport,
             )
             settingsGraph(
                 onNavigateBack = { navController.popBackStack() },
-                onOpenGroupPicker = { navController.navigate(GroupPickerRoute) },
-                onOpenGroupManagement = { navController.navigate(GroupPickerRoute) },
                 onBugReport = onBugReport,
             )
             bugreportGraph(
@@ -199,4 +191,4 @@ class AppViewModel @Inject constructor(
     }
 }
 
-private fun NavDestination.isBottomDestination(): Boolean = hasRoute<HomeRoute>() || hasRoute<PlayerListRoute>() || hasRoute<GameListRoute>() || hasRoute<LeaderboardRoute>() || hasRoute<BugReportRoute>()
+private fun NavDestination.isBottomDestination(): Boolean = hasRoute<HomeRoute>() || hasRoute<PlayerListRoute>() || hasRoute<GameListRoute>() || hasRoute<LeaderboardRoute>()

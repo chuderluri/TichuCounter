@@ -17,7 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import ch.tichu.counter.core.ui.R
 
 @Immutable
 sealed interface KeypadKey {
@@ -37,7 +39,8 @@ fun Keypad(
     enabled: Boolean = true,
     backspaceEnabled: Boolean = enabled,
     confirmEnabled: Boolean = true,
-    confirmLabel: String = "OK",
+    confirmLabel: String,
+    trailingAction: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val rows = listOf(
         listOf<KeypadKey>(KeypadKey.Digit(7), KeypadKey.Digit(8), KeypadKey.Digit(9), KeypadKey.Backspace),
@@ -70,7 +73,7 @@ fun Keypad(
                             onClick = { onKey(key) },
                             enabled = backspaceEnabled,
                             modifier = keyModifier,
-                        ) { Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace") }
+                        ) { Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = stringResource(R.string.core_ui_backspace)) }
 
                         KeypadKey.ToggleSign -> FilledTonalButton(
                             onClick = { onKey(key) },
@@ -87,7 +90,11 @@ fun Keypad(
                     }
                 }
                 if (row.size == 1) {
-                    Row(Modifier.weight(1f)) {}
+                    if (trailingAction != null) {
+                        trailingAction(Modifier.weight(1f).height(52.dp))
+                    } else {
+                        Row(Modifier.weight(1f)) {}
+                    }
                 }
             }
         }

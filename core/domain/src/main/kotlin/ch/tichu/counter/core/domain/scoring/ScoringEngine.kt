@@ -51,7 +51,6 @@ class ScoringEngine @Inject constructor() {
         return when {
             scoreA > scoreB -> FinishResult.Finished(Team.A)
             scoreB > scoreA -> FinishResult.Finished(Team.B)
-            rules.finishOnTie -> FinishResult.Finished(null)
             else -> FinishResult.Continue
         }
     }
@@ -105,5 +104,5 @@ class ScoringEngine @Inject constructor() {
 sealed interface FinishResult {
     data object Continue : FinishResult
 
-    data class Finished(val winner: Team?) : FinishResult
+    data class Finished(val winner: Team) : FinishResult
 }

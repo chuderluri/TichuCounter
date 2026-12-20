@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,13 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,26 +51,31 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.tichu.counter.core.model.GameId
 import ch.tichu.counter.core.model.GameStatus
+import ch.tichu.counter.core.model.GroupId
 import ch.tichu.counter.core.model.Team
-import ch.tichu.counter.core.ui.component.BugReportActionButton
 import ch.tichu.counter.core.ui.component.EmptyState
-import ch.tichu.counter.core.ui.component.OccupantDot
+import ch.tichu.counter.core.ui.component.GroupOption
+import ch.tichu.counter.core.ui.component.GroupSelectorBar
+import ch.tichu.counter.core.ui.component.TopBarActionsMenu
+import ch.tichu.counter.core.ui.theme.TichuTheme
 import ch.tichu.counter.core.ui.theme.TichuThemeDefaults
 import ch.tichu.counter.core.ui.util.CollectEffects
 import ch.tichu.counter.core.ui.util.relativeDateText
 import ch.tichu.counter.feature.history.R
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameListScreen(
     onNavigateToDetail: (GameId) -> Unit,
-    onOpenGroupPicker: () -> Unit,
     onBugReport: () -> Unit,
     viewModel: GameListViewModel = hiltViewModel(),
 ) {
@@ -77,25 +83,45 @@ fun GameListScreen(
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is GameListUiEffect.NavigateToDetail -> onNavigateToDetail(effect.gameId)
-            GameListUiEffect.OpenGroupPicker -> onOpenGroupPicker()
         }
     }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    TextButton(onClick = { viewModel.onEvent(GameListUiEvent.SwitchGroupClicked) }) {
-                        Text(
-                            stringResource(R.string.feature_history_title) + " · " +
-                                (state.groupName ?: stringResource(R.string.feature_history_no_group)),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                    }
+                    Text(
+                        stringResource(R.string.feature_history_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 },
                 actions = {
-                    BugReportActionButton(onBugReport)
+                    TopBarActionsMenu(onBugReport) { close ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (state.showAbandoned) {
+                                            R.string.feature_history_hide_abandoned
+                                        } else {
+                                            R.string.feature_history_show_abandoned
+                                        },
+                                    ),
+                                )
+                            },
+                            leadingIcon = if (state.showAbandoned) {
+                                {
+                                    Icon(Icons.Default.Check, contentDescription = null)
+                                }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                close()
+                                viewModel.onEvent(GameListUiEvent.ToggleAbandoned)
+                            },
+                        )
+                    }
                 },
             )
         },
@@ -107,31 +133,41 @@ fun GameListScreen(
 @Composable
 fun GameListContent(state: GameListUiState, onEvent: (GameListUiEvent) -> Unit, modifier: Modifier = Modifier) {
     if (state.isLoading) return
-    if (state.games.isEmpty()) {
-        EmptyState(
-            icon = Icons.Default.History,
-            title = stringResource(R.string.feature_history_empty_title),
-            modifier = modifier,
+    Column(modifier.fillMaxSize()) {
+        GroupSelectorBar(
+            groupName = state.groupName,
+            groups = state.groups,
+            onGroupSelected = { onEvent(GameListUiEvent.GroupSelected(it)) },
+            modifier = Modifier.padding(16.dp),
         )
-    } else {
-        LazyColumn(
-            modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GameStatus.entries.forEach { status ->
-                val games = state.games.filter { it.status == status }
-                if (games.isNotEmpty()) {
-                    item(key = "header-$status") {
-                        SectionHeader(status, games.size)
-                    }
-                    items(games, key = { it.id.value }) { game ->
-                        SwipeableGameRow(
-                            game = game,
-                            isDeletePending = state.pendingDelete?.id == game.id,
-                            onClick = { onEvent(GameListUiEvent.GameClicked(game.id)) },
-                            onDelete = { onEvent(GameListUiEvent.DeleteRequested(game)) },
-                        )
+        if (state.games.isEmpty()) {
+            EmptyState(
+                icon = Icons.Default.History,
+                title = stringResource(R.string.feature_history_empty_title),
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GameStatus.entries.forEach { status ->
+                    val games = state.games.filter { it.status == status }
+                    if (games.isNotEmpty()) {
+                        item(key = "header-$status") {
+                            SectionHeader(status, games.size)
+                        }
+                        items(games, key = { it.id.value }) { game ->
+                            SwipeableGameRow(
+                                game = game,
+                                isDeletePending = state.pendingDelete?.id == game.id,
+                                onClick = { onEvent(GameListUiEvent.GameClicked(game.id)) },
+                                onDelete = { onEvent(GameListUiEvent.DeleteRequested(game)) },
+                            )
+                        }
                     }
                 }
             }
@@ -273,29 +309,19 @@ private fun GameRow(game: GameListRowUi, onClick: () -> Unit, onLongClick: () ->
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = game.updatedAt.relativeDateText() +
-                        " · " +
-                        pluralStringResource(R.plurals.feature_history_rounds, game.roundCount, game.roundCount),
+                    text = pluralStringResource(R.plurals.feature_history_rounds, game.roundCount, game.roundCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (game.status == GameStatus.IN_PROGRESS) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(2.dp))
-                    Text(
-                        text = stringResource(R.string.feature_history_continue),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                Text(
+                    text = game.updatedAt.relativeDateText(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -318,10 +344,6 @@ private fun TeamColumn(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             members.forEach { member ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (member.isGuest && textAlign == TextAlign.Start) {
-                        OccupantDot(color = null, size = 10.dp)
-                        Spacer(Modifier.width(4.dp))
-                    }
                     Text(
                         text = member.name,
                         style = MaterialTheme.typography.bodyMedium,
@@ -332,10 +354,6 @@ private fun TeamColumn(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (member.isGuest && textAlign == TextAlign.End) {
-                        Spacer(Modifier.width(4.dp))
-                        OccupantDot(color = null, size = 10.dp)
-                    }
                 }
             }
         }
@@ -359,7 +377,35 @@ private fun WinnerTrophy(team: Team) {
 }
 
 private fun GameStatus.titleRes(): Int = when (this) {
-    GameStatus.IN_PROGRESS -> R.string.feature_history_in_progress
+    GameStatus.IN_PROGRESS -> R.string.feature_history_finished
     GameStatus.FINISHED -> R.string.feature_history_finished
     GameStatus.ABANDONED -> R.string.feature_history_abandoned
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun GameListContentPreview() {
+    TichuTheme {
+        GameListContent(
+            state = GameListUiState(
+                groupName = "Tuesday Club",
+                groups = persistentListOf(GroupOption(GroupId("club"), "Tuesday Club", isActive = true)),
+                games = persistentListOf(
+                    GameListRowUi(
+                        id = GameId("game"),
+                        status = GameStatus.FINISHED,
+                        scoreA = 1030,
+                        scoreB = 70,
+                        winner = Team.A,
+                        teamA = persistentListOf(GameMemberUi("Anna", isGuest = false), GameMemberUi("Cleo", isGuest = false)),
+                        teamB = persistentListOf(GameMemberUi("Ben", isGuest = false), GameMemberUi("Dan", isGuest = false)),
+                        roundCount = 8,
+                        updatedAt = Instant.fromEpochMilliseconds(0),
+                    ),
+                ),
+                isLoading = false,
+            ),
+            onEvent = {},
+        )
+    }
 }

@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="feature_players_title">Players</string>
-    <string name="feature_players_search">Search…</string>
+    <string name="feature_players_title">Groups</string>
     <string name="feature_players_add">Add player</string>
+    <string name="feature_players_add_dialog_title">Add player</string>
+    <string name="feature_players_new_player">New player</string>
+    <string name="feature_players_add_new_player">Add new player</string>
+    <string name="feature_players_or_existing">or select existing</string>
+    <string name="feature_players_no_other_players">No other players available</string>
     <string name="feature_players_games_played">%1$d games</string>
-    <string name="feature_players_last_played">last played %1$s</string>
-    <string name="feature_players_never_played">never played</string>
     <string name="feature_players_show_archived">Show archived (%1$d)</string>
     <string name="feature_players_hide_archived">Hide archived</string>
     <string name="feature_players_archived_label">archived</string>
@@ -15,8 +17,9 @@
     <string name="feature_players_no_group_title">No group selected</string>
     <string name="feature_players_no_group_description">Choose or create a group to keep players and statistics.</string>
     <string name="feature_players_create_group">Create a group</string>
+    <string name="feature_players_new_group">New group</string>
+    <string name="feature_players_edit_group">Edit group</string>
     <string name="feature_players_edit_title">Edit player</string>
-    <string name="feature_players_new_title">New player</string>
     <string name="feature_players_save">Save</string>
     <string name="feature_players_name">Name</string>
     <string name="feature_players_name_error">Enter a unique name (max. 30 characters)</string>
@@ -24,7 +27,10 @@
     <string name="feature_players_archive">Archive player</string>
     <string name="feature_players_unarchive">Unarchive player</string>
     <string name="feature_players_delete">Delete</string>
-    <string name="feature_players_delete_hint">Only possible if the player never played a game</string>
+    <string name="feature_players_delete_title">Delete %1$s?</string>
+    <string name="feature_players_delete_confirm">Delete</string>
+    <string name="feature_players_delete_has_games">This player has games – archive instead</string>
+    <string name="feature_players_cancel">Cancel</string>
     <string name="feature_players_locked_banner">Cannot edit while in a game – finish or abandon the current game first.</string>
     <string name="feature_players_last_group_error">A player must stay in at least one group</string>
     <string name="feature_players_saved">Saved</string>

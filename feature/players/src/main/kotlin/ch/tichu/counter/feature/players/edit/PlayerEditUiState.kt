@@ -24,9 +24,9 @@ data class PlayerEditUiState(
     val nameError: Boolean = false,
     val isLoading: Boolean = true,
     val isDirty: Boolean = false,
+    val showDeleteConfirmation: Boolean = false,
 ) {
-    val isNew: Boolean get() = personId == null
-    val canSave: Boolean get() = !isLocked && name.isNotBlank() && (isNew || isDirty)
+    val canSave: Boolean get() = !isLocked && name.isNotBlank() && isDirty
 }
 
 sealed interface PlayerEditUiEvent {
@@ -38,7 +38,11 @@ sealed interface PlayerEditUiEvent {
 
     data object ToggleArchive : PlayerEditUiEvent
 
-    data object Delete : PlayerEditUiEvent
+    data object DeleteRequested : PlayerEditUiEvent
+
+    data object DeleteConfirmed : PlayerEditUiEvent
+
+    data object DeleteDismissed : PlayerEditUiEvent
 }
 
 sealed interface PlayerEditUiEffect {
@@ -46,5 +50,5 @@ sealed interface PlayerEditUiEffect {
 
     data class ShowMessage(val message: Message) : PlayerEditUiEffect
 
-    enum class Message { SAVED, LOCKED, LAST_GROUP, NAME_ERROR }
+    enum class Message { SAVED, LOCKED, LAST_GROUP, NAME_ERROR, HAS_GAMES }
 }
