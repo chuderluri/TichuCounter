@@ -7,10 +7,12 @@ import androidx.navigation.toRoute
 import ch.tichu.counter.core.common.Result
 import ch.tichu.counter.core.domain.usecase.game.StartGameUseCase
 import ch.tichu.counter.core.domain.usecase.group.ObserveActiveGroupUseCase
-import ch.tichu.counter.core.domain.usecase.person.CreatePersonUseCase
-import ch.tichu.counter.core.domain.usecase.person.ObserveGroupMembersUseCase
+import ch.tichu.counter.core.domain.usecase.group.ObserveGroupsUseCase
+import ch.tichu.counter.core.domain.usecase.person.ObserveAllGroupMembersUseCase
+import ch.tichu.counter.core.domain.usecase.person.ObserveAllPersonsUseCase
 import ch.tichu.counter.core.domain.usecase.preferences.ObservePreferencesUseCase
 import ch.tichu.counter.core.model.AvatarColor
+import ch.tichu.counter.core.model.GroupId
 import ch.tichu.counter.core.model.LineUp
 import ch.tichu.counter.core.model.RuleSet
 import ch.tichu.counter.core.model.Seat
@@ -26,8 +28,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -38,9 +38,10 @@ import javax.inject.Inject
 class GameSetupViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeActiveGroup: ObserveActiveGroupUseCase,
-    observeMembers: ObserveGroupMembersUseCase,
+    observeGroups: ObserveGroupsUseCase,
+    observeAllGroupMembers: ObserveAllGroupMembersUseCase,
+    observeAllPersons: ObserveAllPersonsUseCase,
     observePreferences: ObservePreferencesUseCase,
-    private val createPerson: CreatePersonUseCase,
     private val startGame: StartGameUseCase,
 ) : ViewModel() {
 
@@ -49,11 +50,11 @@ class GameSetupViewModel @Inject constructor(
     private data class Draft(
         val slots: Map<Seat, SeatOccupant?> = Seat.entries.associateWith { null },
         val selectedSeat: Seat? = Seat.A1,
+        val selectedGroupId: GroupId? = null,
         val query: String = "",
         val targetScore: Int? = null,
-        val showNewPerson: Boolean = false,
-        val newPersonName: String = "",
-        val newPersonError: Boolean = false,
+        val teamNameA: String = "",
+        val teamNameB: String = "",
         val isStarting: Boolean = false,
         val initialised: Boolean = false,
     )
@@ -65,58 +66,66 @@ class GameSetupViewModel @Inject constructor(
     val effects = _effects.receiveAsFlow()
 
     private val activeGroup = observeActiveGroup()
-    private val members = activeGroup.flatMapLatest { active ->
-        val group = active.group
-        if (group == null) flowOf(emptyList()) else observeMembers(group.id)
-    }
+    private val groups = observeGroups()
+    private val groupMembers = observeAllGroupMembers()
+    private val allPersons = observeAllPersons()
 
     init {
         viewModelScope.launch {
             val active = activeGroup.first()
-            if (active.group == null && !active.needsOnboarding) {
-                draft.update { d ->
-                    if (d.initialised) d else d.copy(slots = LineUp.allGuests().seats, selectedSeat = null, initialised = true)
-                }
-            } else {
-                draft.update { it.copy(initialised = true) }
+            val groupId = active.group?.id ?: groups.first().firstOrNull()?.group?.id
+            draft.update { current ->
+                if (current.initialised) current else current.copy(selectedGroupId = groupId, initialised = true)
             }
         }
     }
 
-    val state: StateFlow<GameSetupUiState> = combine(activeGroup, members, observePreferences(), draft) { active, members, prefs, draft ->
-        val byId = members.associateBy { it.person.id }
+    val state: StateFlow<GameSetupUiState> = combine(
+        groups,
+        groupMembers,
+        allPersons,
+        observePreferences(),
+        draft,
+    ) { groups, groupMembers, persons, prefs, draft ->
+        val personsById = persons.associateBy { it.id }
         val seated = draft.slots.values.mapNotNull { it?.personIdOrNull }.toSet()
+        val orderedGroups = groups
+            .map { it.group }
+            .sortedWith(compareBy({ it.id != draft.selectedGroupId }, { it.name.lowercase() }))
         GameSetupUiState(
-            groupName = active.group?.name,
-            isQuickPlay = active.group == null,
-            slots = draft.slots.mapValues { (_, occupant) ->
-                when (occupant) {
-                    null -> null
-                    is SeatOccupant.Guest -> SlotUi.Guest(occupant.name)
+            selectedGroupId = draft.selectedGroupId,
+            groups = orderedGroups.map { group ->
+                GroupPlayersUi(
+                    id = group.id,
+                    name = group.name,
+                    players = groupMembers[group.id]
+                        .orEmpty()
+                        .filter { draft.query.isBlank() || it.name.contains(draft.query, ignoreCase = true) }
+                        .sortedBy { it.name.lowercase() }
+                        .map { MemberCandidateUi(it.id, it.name, it.id in seated) }
+                        .toImmutableList(),
+                )
+            }.toImmutableList(),
+            slots = Seat.entries.associateWith { seat ->
+                when (val occupant = draft.slots[seat]) {
+                    null -> SlotUi.Guest(SeatOccupant.defaultGuestName(seat), isAuto = true)
+                    is SeatOccupant.Guest -> SlotUi.Guest(occupant.name, isAuto = false)
                     is SeatOccupant.Registered -> {
-                        val p = byId[occupant.personId]?.person
-                        SlotUi.Person(occupant.personId, p?.name ?: "?", p?.avatarColor ?: AvatarColor.BLUE)
+                        val person = personsById[occupant.personId]
+                        SlotUi.Person(
+                            id = occupant.personId,
+                            name = person?.name ?: "?",
+                            color = person?.avatarColor ?: AvatarColor.BLUE,
+                        )
                     }
                 }
             }.toImmutableMap(),
             selectedSeat = draft.selectedSeat,
-            members = members
-                .filter { draft.query.isBlank() || it.person.name.contains(draft.query, ignoreCase = true) }
-                .map {
-                    MemberCandidateUi(
-                        id = it.person.id,
-                        name = it.person.name,
-                        color = it.person.avatarColor,
-                        lastPlayedAt = it.lastPlayedAt,
-                        isSeated = it.person.id in seated,
-                    )
-                }.toImmutableList(),
             query = draft.query,
             targetScore = draft.targetScore ?: prefs.defaultTargetScore,
             targetScoreOptions = RuleSet.TARGET_SCORE_OPTIONS.toImmutableList(),
-            showNewPerson = draft.showNewPerson,
-            newPersonName = draft.newPersonName,
-            newPersonError = draft.newPersonError,
+            teamNameA = draft.teamNameA,
+            teamNameB = draft.teamNameB,
             isLoading = !draft.initialised,
             isStarting = draft.isStarting,
         )
@@ -126,61 +135,55 @@ class GameSetupViewModel @Inject constructor(
         when (event) {
             is GameSetupUiEvent.SeatSelected -> draft.update { it.copy(selectedSeat = event.seat) }
             is GameSetupUiEvent.PersonPicked -> fill(SeatOccupant.Registered(event.personId))
-            GameSetupUiEvent.GuestPicked -> {
-                val seat = draft.value.selectedSeat ?: return
-                fill(SeatOccupant.Guest(SeatOccupant.defaultGuestName(seat)))
-            }
             is GameSetupUiEvent.ClearSeat -> draft.update {
                 it.copy(slots = it.slots + (event.seat to null), selectedSeat = event.seat)
             }
-            GameSetupUiEvent.ClearAllPlayers -> draft.update { current ->
-                current.copy(
-                    slots = Seat.entries.associateWith { null },
-                    selectedSeat = Seat.A1,
-                )
+            is GameSetupUiEvent.GuestRenamed -> draft.update {
+                val name = event.name.trim()
+                val occupant: SeatOccupant? = name.ifBlank { null }?.let { SeatOccupant.Guest(it) }
+                it.copy(slots = it.slots + (event.seat to occupant))
             }
             is GameSetupUiEvent.QueryChanged -> draft.update { it.copy(query = event.query) }
-            GameSetupUiEvent.NewPersonClicked -> draft.update { it.copy(showNewPerson = true, newPersonName = it.query, newPersonError = false) }
-            is GameSetupUiEvent.NewPersonNameChanged -> draft.update { it.copy(newPersonName = event.name, newPersonError = false) }
-            GameSetupUiEvent.NewPersonConfirmed -> viewModelScope.launch {
-                val groupId = activeGroup.first().group?.id
-                val color = AvatarColor.forIndex(state.value.members.size)
-                when (val result = createPerson(draft.value.newPersonName, color, groupId)) {
-                    is Result.Success -> {
-                        draft.update { it.copy(showNewPerson = false, newPersonName = "", query = "") }
-                        fill(SeatOccupant.Registered(result.value.id))
-                    }
-                    is Result.Failure -> draft.update { it.copy(newPersonError = true) }
+            is GameSetupUiEvent.TeamNameChanged -> draft.update {
+                if (event.team == Team.A) {
+                    it.copy(teamNameA = event.name.trim())
+                } else {
+                    it.copy(teamNameB = event.name.trim())
                 }
             }
-            GameSetupUiEvent.NewPersonDismissed -> draft.update { it.copy(showNewPerson = false) }
             is GameSetupUiEvent.TargetScoreChanged -> draft.update { it.copy(targetScore = event.score) }
             GameSetupUiEvent.StartGame -> start()
-            GameSetupUiEvent.CreateGroupInstead -> viewModelScope.launch { _effects.send(GameSetupUiEffect.OpenGroupPicker) }
         }
     }
 
     private fun fill(occupant: SeatOccupant) {
-        draft.update { d ->
-            val seat = d.selectedSeat ?: fillOrder.firstOrNull { d.slots[it] == null } ?: return@update d
+        draft.update { current ->
+            val seat = current.selectedSeat ?: fillOrder.firstOrNull { current.slots[it] == null } ?: return@update current
             val personId = occupant.personIdOrNull
-            val cleaned = if (personId != null) d.slots.mapValues { (_, o) -> if (o?.personIdOrNull == personId) null else o } else d.slots
+            val cleaned = if (personId != null) {
+                current.slots.mapValues { (_, seated) -> if (seated?.personIdOrNull == personId) null else seated }
+            } else {
+                current.slots
+            }
             val slots = cleaned + (seat to occupant)
             val next = fillOrder.firstOrNull { slots[it] == null }
-            d.copy(slots = slots, selectedSeat = next, query = "")
+            current.copy(slots = slots, selectedSeat = next, query = "")
         }
     }
 
     private fun start() {
         val current = draft.value
-        val occupants = current.slots.mapNotNull { (seat, o) -> o?.let { seat to it } }.toMap()
-        if (occupants.size != Seat.entries.size) return
+        if (current.isStarting) return
+        val groupId = current.selectedGroupId
+        val occupants = Seat.entries.associateWith { seat ->
+            current.slots[seat] ?: SeatOccupant.Guest(SeatOccupant.defaultGuestName(seat))
+        }
+        val lineUp = LineUp(occupants, current.teamNameA, current.teamNameB)
         viewModelScope.launch {
             draft.update { it.copy(isStarting = true) }
-            val active = activeGroup.first()
             val prefs = state.value
             val ruleSet = RuleSet.DEFAULT.copy(targetScore = prefs.targetScore)
-            val result = startGame(active.group?.id, LineUp(occupants), ruleSet, abandonCurrent)
+            val result = startGame(groupId, lineUp, ruleSet, abandonCurrent)
             when (result) {
                 is Result.Success -> _effects.send(GameSetupUiEffect.NavigateToScoring(result.value))
                 is Result.Failure -> {

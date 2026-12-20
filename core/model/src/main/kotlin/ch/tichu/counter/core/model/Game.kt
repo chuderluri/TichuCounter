@@ -16,9 +16,7 @@ data class Game(
     val updatedAt: Instant,
     val finishedAt: Instant?,
     val syncState: SyncState,
-) {
-    val isQuickPlay: Boolean get() = groupId == null
-}
+)
 
 data class GameSummary(
     val game: Game,

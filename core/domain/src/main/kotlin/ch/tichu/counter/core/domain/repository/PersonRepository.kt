@@ -14,6 +14,8 @@ interface PersonRepository {
 
     fun observeMembers(groupId: GroupId, includeArchived: Boolean = false): Flow<List<PersonSummary>>
 
+    fun observeAllGroupMembers(): Flow<Map<GroupId, List<Person>>>
+
     fun observePerson(personId: PersonId): Flow<Person?>
 
     suspend fun getPerson(personId: PersonId): Person?

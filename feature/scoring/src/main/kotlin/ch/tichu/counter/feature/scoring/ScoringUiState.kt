@@ -38,6 +38,8 @@ data class ScoringUiState(
     val gameId: GameId? = null,
     val status: ScoringStatus = ScoringStatus.LOADING,
     val targetScore: Int = 1000,
+    val teamNameA: String = "",
+    val teamNameB: String = "",
     val scoreA: Int = 0,
     val scoreB: Int = 0,
     val roundNumber: Int = 1,

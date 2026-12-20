@@ -3,12 +3,18 @@ package ch.tichu.counter.core.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class LineUp(val seats: Map<Seat, SeatOccupant>) {
+data class LineUp(
+    val seats: Map<Seat, SeatOccupant>,
+    val teamNameA: String = "",
+    val teamNameB: String = "",
+) {
     init {
         require(seats.size == Seat.entries.size) { "A line-up needs exactly ${Seat.entries.size} seats" }
         val registered = seats.values.mapNotNull { it.personIdOrNull }
         require(registered.size == registered.toSet().size) { "A person cannot occupy two seats" }
     }
+
+    fun teamName(team: Team): String = if (team == Team.A) teamNameA else teamNameB
 
     fun occupantAt(seat: Seat): SeatOccupant = seats.getValue(seat)
 

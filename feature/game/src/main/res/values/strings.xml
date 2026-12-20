@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="feature_game_quick_play">Quick play</string>
     <string name="feature_game_play_title">Play</string>
     <string name="feature_game_group_game">Group game</string>
     <string name="feature_game_group_selector_hint">Switch group</string>
@@ -21,26 +20,23 @@
     <string name="feature_game_cancel">Cancel</string>
 
     <string name="feature_game_setup_title">New game</string>
-    <string name="feature_game_add_player">Add player</string>
     <string name="feature_game_clear_slot">Clear</string>
-    <string name="feature_game_clear_all_players">Clear all players</string>
     <string name="feature_game_search_member">Search member…</string>
-    <string name="feature_game_guest_player">Guest player</string>
-    <string name="feature_game_guest_hint">not saved, no statistics</string>
-    <string name="feature_game_new_person">New</string>
-    <string name="feature_game_quick_play_hint">Playing without a group. Names are not saved and no statistics are recorded.</string>
-    <string name="feature_game_create_group_instead">Create a group instead</string>
+    <string name="feature_game_players">Players</string>
+    <string name="feature_game_select_player">Select player</string>
+    <string name="feature_game_no_groups_title">No groups yet</string>
+    <string name="feature_game_no_groups_description">Create a group in the Players tab before starting a game.</string>
+    <string name="feature_game_edit_team">Edit team name</string>
+    <string name="feature_game_team_name">Team name</string>
+    <string name="feature_game_rename_guest">Rename guest</string>
     <string name="feature_game_target_score">Target score</string>
     <string name="feature_game_start_game">Start game</string>
     <string name="feature_game_guest_name">Guest name</string>
     <string name="feature_game_ok">OK</string>
-    <string name="feature_game_new_person_name">Name</string>
-    <string name="feature_game_name_error">Enter a unique name (max. 30 characters)</string>
     <string name="feature_game_start_error">Could not start the game</string>
-    <string name="feature_game_last_played">last played %1$s</string>
-    <string name="feature_game_never_played">never played</string>
     <string name="feature_game_back">Back</string>
 
+    <string name="feature_game_guest_player">Guest player</string>
     <string name="feature_game_swap_title">Replace %1$s (%2$s)</string>
     <string name="feature_game_swap_search">Search…</string>
     <string name="feature_game_swap_error">Could not swap the player</string>

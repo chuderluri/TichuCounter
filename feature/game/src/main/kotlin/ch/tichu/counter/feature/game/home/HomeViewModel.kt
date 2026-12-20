@@ -2,16 +2,12 @@ package ch.tichu.counter.feature.game.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.tichu.counter.core.common.Result
 import ch.tichu.counter.core.domain.usecase.game.ObserveCurrentGameUseCase
-import ch.tichu.counter.core.domain.usecase.game.StartGameUseCase
 import ch.tichu.counter.core.domain.usecase.group.ObserveActiveGroupUseCase
 import ch.tichu.counter.core.domain.usecase.group.ObserveGroupUseCase
 import ch.tichu.counter.core.domain.usecase.group.ObserveGroupsUseCase
 import ch.tichu.counter.core.domain.usecase.group.SetActiveGroupUseCase
-import ch.tichu.counter.core.domain.usecase.preferences.ObservePreferencesUseCase
 import ch.tichu.counter.core.model.GameSummary
-import ch.tichu.counter.core.model.LineUp
 import ch.tichu.counter.core.model.Team
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
@@ -20,7 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -35,8 +30,6 @@ class HomeViewModel @Inject constructor(
     observeGroup: ObserveGroupUseCase,
     observeGroups: ObserveGroupsUseCase,
     private val setActiveGroup: SetActiveGroupUseCase,
-    private val observePreferences: ObservePreferencesUseCase,
-    private val startGame: StartGameUseCase,
 ) : ViewModel() {
 
     private val showAbandon = MutableStateFlow(false)
@@ -62,17 +55,12 @@ class HomeViewModel @Inject constructor(
         val groupGame = summary
             ?.takeIf { it.game.groupId != null }
             ?.toUi(gameGroupName, isOtherGroup = summary.game.groupId != active.group?.id)
-        val quickPlayGame = summary
-            ?.takeIf { it.game.groupId == null }
-            ?.toUi(groupName = null, isOtherGroup = false)
         HomeUiState(
             groupName = active.group?.name,
             groups = groups.map {
                 GroupUi(id = it.group.id, name = it.group.name, isActive = it.group.id == active.group?.id)
             }.toImmutableList(),
-            isQuickPlay = active.isQuickPlay,
             groupGame = groupGame,
-            quickPlayGame = quickPlayGame,
             gameInProgress = summary != null,
             showAbandonConfirmation = showAbandon,
             isLoading = false,
@@ -89,22 +77,11 @@ class HomeViewModel @Inject constructor(
                     send(HomeUiEffect.NavigateToSetup(abandonCurrent = false))
                 }
             }
-            HomeUiEvent.QuickPlayClicked -> {
-                if (state.value.gameInProgress) {
-                    pendingAction.value = PendingNewGameAction.QUICK_PLAY
-                    showAbandon.value = true
-                } else {
-                    startQuickPlay(abandonCurrent = false)
-                }
-            }
             HomeUiEvent.ResumeGame -> state.value.groupGame?.let { send(HomeUiEffect.NavigateToScoring(it.gameId)) }
-            HomeUiEvent.ResumeQuickPlay -> state.value.quickPlayGame?.let { send(HomeUiEffect.NavigateToScoring(it.gameId)) }
             HomeUiEvent.AbandonAndStartConfirmed -> {
                 showAbandon.value = false
-                when (pendingAction.value) {
-                    PendingNewGameAction.SETUP -> send(HomeUiEffect.NavigateToSetup(abandonCurrent = true))
-                    PendingNewGameAction.QUICK_PLAY -> startQuickPlay(abandonCurrent = true)
-                    null -> Unit
+                if (pendingAction.value == PendingNewGameAction.SETUP) {
+                    send(HomeUiEffect.NavigateToSetup(abandonCurrent = true))
                 }
                 pendingAction.value = null
             }
@@ -117,16 +94,6 @@ class HomeViewModel @Inject constructor(
             }
             HomeUiEvent.CreateGroupClicked -> send(HomeUiEffect.NavigateToGroupCreate)
             HomeUiEvent.SettingsClicked -> send(HomeUiEffect.OpenSettings)
-        }
-    }
-
-    private fun startQuickPlay(abandonCurrent: Boolean) {
-        viewModelScope.launch {
-            val ruleSet = observePreferences().first().defaultRuleSet()
-            when (val result = startGame(null, LineUp.allGuests(), ruleSet, abandonCurrent)) {
-                is Result.Success -> send(HomeUiEffect.NavigateToScoring(result.value))
-                is Result.Failure -> Unit
-            }
         }
     }
 

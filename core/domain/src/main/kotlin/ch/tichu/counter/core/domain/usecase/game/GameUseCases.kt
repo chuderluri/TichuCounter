@@ -4,7 +4,6 @@ import ch.tichu.counter.core.common.Result
 import ch.tichu.counter.core.common.failure
 import ch.tichu.counter.core.domain.DomainError
 import ch.tichu.counter.core.domain.repository.GameRepository
-import ch.tichu.counter.core.domain.repository.GroupRepository
 import ch.tichu.counter.core.model.GameEventPayload
 import ch.tichu.counter.core.model.GameId
 import ch.tichu.counter.core.model.GameState
@@ -36,7 +35,6 @@ class ObserveGameSummaryUseCase @Inject constructor(private val repository: Game
 
 class StartGameUseCase @Inject constructor(
     private val gameRepository: GameRepository,
-    private val groupRepository: GroupRepository,
 ) {
     suspend operator fun invoke(
         groupId: GroupId?,
@@ -47,26 +45,18 @@ class StartGameUseCase @Inject constructor(
         if (groupId == null && !lineUp.isAllGuests()) {
             return DomainError.NotAMember.failure()
         }
-        if (groupId != null) {
-            for (personId in lineUp.registeredPersons()) {
-                if (!groupRepository.isMember(groupId, personId)) return DomainError.NotAMember.failure()
-            }
-        }
         return gameRepository.startGame(groupId, lineUp, ruleSet, abandonCurrent)
     }
 }
 
 class SwapPlayerUseCase @Inject constructor(
     private val gameRepository: GameRepository,
-    private val groupRepository: GroupRepository,
 ) {
     suspend operator fun invoke(gameId: GameId, seat: Seat, newOccupant: SeatOccupant): Result<Unit, DomainError> {
         val state = gameRepository.getGameState(gameId) ?: return DomainError.GameNotFound.failure()
         if (state.status != GameStatus.IN_PROGRESS) return DomainError.GameNotInProgress.failure()
         val personId = newOccupant.personIdOrNull
         if (personId != null) {
-            val groupId = state.groupId ?: return DomainError.NotAMember.failure()
-            if (!groupRepository.isMember(groupId, personId)) return DomainError.NotAMember.failure()
             val existing = state.lineUp.seatOf(personId)
             if (existing != null && existing != seat) return DomainError.Unexpected("Person already seated").failure()
         }

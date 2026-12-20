@@ -2,6 +2,7 @@ package ch.tichu.counter.core.database.dao
 
 import androidx.room.ColumnInfo
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -20,6 +21,11 @@ data class PersonWithStats(
     @ColumnInfo(name = "sync_state") val syncState: String,
     @ColumnInfo(name = "games_played") val gamesPlayed: Int,
     @ColumnInfo(name = "last_played_at") val lastPlayedAt: Long?,
+)
+
+data class GroupMemberRow(
+    @Embedded val person: PersonEntity,
+    @ColumnInfo(name = "group_id") val groupId: String,
 )
 
 @Dao
@@ -47,6 +53,16 @@ interface PersonDao {
         """,
     )
     fun observeMembers(groupId: String, includeArchived: Boolean): Flow<List<PersonWithStats>>
+
+    @Query(
+        """
+        SELECT p.*, gm.group_id AS group_id
+        FROM group_members gm INNER JOIN persons p ON p.id = gm.person_id
+        WHERE p.is_archived = 0
+        ORDER BY p.name COLLATE NOCASE
+        """,
+    )
+    fun observeAllGroupMembers(): Flow<List<GroupMemberRow>>
 
     @Query("SELECT * FROM persons WHERE id = :id")
     fun observePerson(id: String): Flow<PersonEntity?>

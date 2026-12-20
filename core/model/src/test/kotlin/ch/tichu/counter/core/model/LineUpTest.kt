@@ -60,9 +60,21 @@ class LineUpTest {
     @Test
     fun `line up round trips through json`() {
         val json = Json { encodeDefaults = true }
-        val lineUp = LineUp.of(anna, SeatOccupant.Guest("Eva"), ben, dan)
+        val lineUp = LineUp.of(anna, SeatOccupant.Guest("Eva"), ben, dan).copy(teamNameA = "Lions", teamNameB = "Tigers")
         val decoded = json.decodeFromString<LineUp>(json.encodeToString(LineUp.serializer(), lineUp))
         assertEquals(lineUp, decoded)
+        assertEquals("Lions", decoded.teamName(Team.A))
+        assertEquals("Tigers", decoded.teamName(Team.B))
+    }
+
+    @Test
+    fun `old line ups without team names still decode`() {
+        val json = Json { ignoreUnknownKeys = true }
+        val decoded = json.decodeFromString<LineUp>(
+            """{"seats":{"A1":{"type":"guest","name":"Guest 1"},"A2":{"type":"guest","name":"Guest 2"},"B1":{"type":"guest","name":"Guest 3"},"B2":{"type":"guest","name":"Guest 4"}}}""",
+        )
+        assertEquals("", decoded.teamName(Team.A))
+        assertEquals("", decoded.teamName(Team.B))
     }
 
     @Test

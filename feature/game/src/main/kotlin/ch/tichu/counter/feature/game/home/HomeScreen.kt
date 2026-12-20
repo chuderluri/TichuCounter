@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,8 +19,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -108,23 +105,54 @@ fun HomeContent(
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) return
-    Column(
-        modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        GroupGameCard(
-            state = state,
-            groupGame = state.groupGame,
-            onEvent = onEvent,
-            modifier = if (state.groupGame == null) Modifier.weight(1f) else Modifier,
+    var showGroupSheet by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxSize().padding(16.dp)) {
+        GroupSelectorBar(
+            groupName = state.groupName,
+            subtitle = if (state.groupName != null) stringResource(R.string.feature_game_group_selector_hint) else null,
+            onClick = { showGroupSheet = true },
         )
-        QuickPlayCard(
-            quickPlayGame = state.quickPlayGame,
-            onEvent = onEvent,
-            modifier = if (state.quickPlayGame == null) Modifier.weight(1f) else Modifier,
+        Spacer(Modifier.height(16.dp))
+        if (state.groupGame != null) {
+            CurrentGameCard(state.groupGame, onClick = { onEvent(HomeUiEvent.ResumeGame) })
+            Spacer(Modifier.weight(1f))
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.feature_game_no_game),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Button(
+            onClick = { onEvent(HomeUiEvent.NewGameClicked) },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) {
+            Icon(Icons.Default.PlayArrow, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.feature_game_start_new_game).uppercase(), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+    if (showGroupSheet) {
+        GroupSwitcherSheet(
+            state = state,
+            onDismiss = { showGroupSheet = false },
+            onGroupSelected = { groupId ->
+                showGroupSheet = false
+                onEvent(HomeUiEvent.GroupSelected(groupId))
+            },
+            onCreateGroup = {
+                showGroupSheet = false
+                onEvent(HomeUiEvent.CreateGroupClicked)
+            },
         )
     }
-
     if (state.showAbandonConfirmation) {
         AlertDialog(
             onDismissRequest = { onEvent(HomeUiEvent.AbandonDismissed) },
@@ -138,99 +166,6 @@ fun HomeContent(
                 TextButton(onClick = { onEvent(HomeUiEvent.AbandonDismissed) }) {
                     Text(stringResource(R.string.feature_game_cancel))
                 }
-            },
-        )
-    }
-}
-
-@Composable
-private fun GroupGameCard(
-    state: HomeUiState,
-    groupGame: CurrentGameUi?,
-    onEvent: (HomeUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var showGroupSheet by remember { mutableStateOf(false) }
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .then(if (groupGame == null) Modifier.fillMaxHeight() else Modifier)
-                .padding(16.dp),
-        ) {
-            Text(
-                stringResource(R.string.feature_game_group_game).uppercase(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-            GroupSelectorBar(
-                groupName = state.groupName,
-                subtitle = if (state.groupName != null) stringResource(R.string.feature_game_group_selector_hint) else null,
-                onClick = { showGroupSheet = true },
-            )
-
-            if (groupGame == null) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(top = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (state.groupName != null) {
-                            Text(
-                                stringResource(R.string.feature_game_no_game),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        if (state.groupName == null) {
-                            Button(
-                                onClick = { onEvent(HomeUiEvent.CreateGroupClicked) },
-                                modifier = Modifier.fillMaxWidth().height(52.dp),
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.feature_game_create_group).uppercase(), style = MaterialTheme.typography.titleMedium)
-                            }
-                        } else {
-                            Button(
-                                onClick = { onEvent(HomeUiEvent.NewGameClicked) },
-                                modifier = Modifier.fillMaxWidth().height(52.dp),
-                            ) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.feature_game_start_new_game).uppercase(), style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                    }
-                }
-            } else {
-                Spacer(Modifier.height(16.dp))
-                CurrentGameCard(groupGame, onClick = { onEvent(HomeUiEvent.ResumeGame) })
-            }
-        }
-    }
-
-    if (showGroupSheet) {
-        GroupSwitcherSheet(
-            state = state,
-            onDismiss = { showGroupSheet = false },
-            onGroupSelected = { groupId ->
-                showGroupSheet = false
-                onEvent(HomeUiEvent.GroupSelected(groupId))
-            },
-            onCreateGroup = {
-                showGroupSheet = false
-                onEvent(HomeUiEvent.CreateGroupClicked)
             },
         )
     }
@@ -291,64 +226,6 @@ private fun GroupSwitcherSheet(
             modifier = Modifier.clickable { onCreateGroup() },
         )
         Spacer(Modifier.height(16.dp))
-    }
-}
-
-@Composable
-private fun QuickPlayCard(
-    quickPlayGame: CurrentGameUi?,
-    onEvent: (HomeUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .then(if (quickPlayGame == null) Modifier.fillMaxHeight() else Modifier)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                stringResource(R.string.feature_game_quick_play).uppercase(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            if (quickPlayGame == null) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(top = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            stringResource(R.string.feature_game_quick_play_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Button(
-                            onClick = { onEvent(HomeUiEvent.QuickPlayClicked) },
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                        ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.feature_game_quick_play).uppercase(), style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                }
-            } else {
-                Spacer(Modifier.height(16.dp))
-                CurrentGameCard(quickPlayGame, onClick = { onEvent(HomeUiEvent.ResumeQuickPlay) })
-            }
-        }
     }
 }
 

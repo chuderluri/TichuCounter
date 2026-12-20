@@ -39,7 +39,6 @@ class GameListViewModel @Inject constructor(
     val state: StateFlow<GameListUiState> = combine(activeGroup, games, pendingDelete) { active, games, pending ->
         GameListUiState(
             groupName = active.group?.name,
-            isQuickPlay = active.isQuickPlay,
             games = games.map { it.toUi() }.toImmutableList(),
             pendingDelete = pending,
             isLoading = false,

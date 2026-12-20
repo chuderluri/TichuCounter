@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_history_title">History</string>
-    <string name="feature_history_quick_play">Quick play</string>
+    <string name="feature_history_no_group">No group</string>
     <string name="feature_history_in_progress">In progress</string>
     <string name="feature_history_finished">Finished</string>
     <string name="feature_history_abandoned">Abandoned</string>

@@ -45,7 +45,6 @@ class PlayerListViewModel @Inject constructor(
             .filter { filter.query.isBlank() || it.person.name.contains(filter.query, ignoreCase = true) }
         PlayerListUiState(
             groupName = active.group?.name,
-            isQuickPlay = active.isQuickPlay,
             players = filtered.map { it.toRow() }.toImmutableList(),
             archivedCount = members.count { it.person.isArchived },
             showArchived = filter.showArchived,

@@ -31,25 +31,19 @@ data class GroupUi(
 data class HomeUiState(
     val groupName: String? = null,
     val groups: ImmutableList<GroupUi> = persistentListOf(),
-    val isQuickPlay: Boolean = false,
     val needsOnboarding: Boolean = false,
     val groupGame: CurrentGameUi? = null,
-    val quickPlayGame: CurrentGameUi? = null,
     val gameInProgress: Boolean = false,
     val showAbandonConfirmation: Boolean = false,
     val isLoading: Boolean = true,
 )
 
-enum class PendingNewGameAction { SETUP, QUICK_PLAY }
+enum class PendingNewGameAction { SETUP }
 
 sealed interface HomeUiEvent {
     data object NewGameClicked : HomeUiEvent
 
-    data object QuickPlayClicked : HomeUiEvent
-
     data object ResumeGame : HomeUiEvent
-
-    data object ResumeQuickPlay : HomeUiEvent
 
     data object AbandonAndStartConfirmed : HomeUiEvent
 

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_players_title">Players</string>
-    <string name="feature_players_quick_play">Quick play</string>
     <string name="feature_players_search">Search…</string>
     <string name="feature_players_add">Add player</string>
     <string name="feature_players_games_played">%1$d games</string>
@@ -13,8 +12,8 @@
     <string name="feature_players_in_game">In current game</string>
     <string name="feature_players_empty_title">No players yet</string>
     <string name="feature_players_empty_description">Add the people you play with to keep history and statistics.</string>
-    <string name="feature_players_quick_play_title">Playing without a group</string>
-    <string name="feature_players_quick_play_description">Create a group to keep players and statistics.</string>
+    <string name="feature_players_no_group_title">No group selected</string>
+    <string name="feature_players_no_group_description">Choose or create a group to keep players and statistics.</string>
     <string name="feature_players_create_group">Create a group</string>
     <string name="feature_players_edit_title">Edit player</string>
     <string name="feature_players_new_title">New player</string>

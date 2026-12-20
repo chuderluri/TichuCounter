@@ -113,6 +113,8 @@ class ScoringViewModel @Inject constructor(
             gameId = game.gameId,
             status = game.status.toUiStatus(),
             targetScore = game.ruleSet.targetScore,
+            teamNameA = game.lineUp.teamName(Team.A),
+            teamNameB = game.lineUp.teamName(Team.B),
             scoreA = game.scoreA,
             scoreB = game.scoreB,
             roundNumber = game.roundNumber,

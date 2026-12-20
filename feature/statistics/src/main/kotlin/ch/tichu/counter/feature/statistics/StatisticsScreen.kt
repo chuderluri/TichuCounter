@@ -30,7 +30,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class StatisticsViewModel @Inject constructor(observeActiveGroup: ObserveActiveGroupUseCase) : ViewModel() {
-    val isQuickPlay: StateFlow<Boolean> = observeActiveGroup().map { it.isQuickPlay }
+    val hasGroup: StateFlow<Boolean> = observeActiveGroup().map { it.group != null }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 }
 
@@ -41,7 +41,7 @@ fun StatisticsScreen(
     onBugReport: () -> Unit,
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
-    val isQuickPlay by viewModel.isQuickPlay.collectAsStateWithLifecycle()
+    val hasGroup by viewModel.hasGroup.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -52,7 +52,7 @@ fun StatisticsScreen(
             )
         },
     ) { padding ->
-        if (isQuickPlay) {
+        if (!hasGroup) {
             EmptyState(
                 icon = Icons.Default.Groups,
                 title = stringResource(R.string.feature_statistics_unavailable_title),

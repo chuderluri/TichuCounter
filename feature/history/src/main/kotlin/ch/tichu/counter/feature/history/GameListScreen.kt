@@ -87,7 +87,7 @@ fun GameListScreen(
                     TextButton(onClick = { viewModel.onEvent(GameListUiEvent.SwitchGroupClicked) }) {
                         Text(
                             stringResource(R.string.feature_history_title) + " · " +
-                                (state.groupName ?: stringResource(R.string.feature_history_quick_play)),
+                                (state.groupName ?: stringResource(R.string.feature_history_no_group)),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                         )

@@ -36,7 +36,6 @@ fun NavGraphBuilder.gameGraph(
         GameSetupScreen(
             onNavigateBack = onNavigateBack,
             onNavigateToScoring = onNavigateToScoring,
-            onOpenGroupPicker = onOpenGroupPicker,
             onBugReport = onBugReport,
         )
     }

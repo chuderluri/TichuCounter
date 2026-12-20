@@ -15,8 +15,6 @@ data class UserPreferences(
     val onboardingDone: Boolean = false,
     val activeGroupId: GroupId? = null,
 ) {
-    val isQuickPlay: Boolean get() = onboardingDone && activeGroupId == null
-
     fun defaultRuleSet(): RuleSet = RuleSet.DEFAULT.copy(
         targetScore = defaultTargetScore,
         finishOnTie = finishOnTie,

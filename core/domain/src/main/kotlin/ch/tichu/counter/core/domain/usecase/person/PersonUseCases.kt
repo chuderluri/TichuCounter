@@ -35,6 +35,10 @@ class ObserveAllPersonsUseCase @Inject constructor(private val repository: Perso
     operator fun invoke(includeArchived: Boolean = false): Flow<List<Person>> = repository.observeAll(includeArchived)
 }
 
+class ObserveAllGroupMembersUseCase @Inject constructor(private val repository: PersonRepository) {
+    operator fun invoke(): Flow<Map<GroupId, List<Person>>> = repository.observeAllGroupMembers()
+}
+
 class ObservePersonUseCase @Inject constructor(private val repository: PersonRepository) {
     operator fun invoke(personId: PersonId): Flow<Person?> = repository.observePerson(personId)
 }

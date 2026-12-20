@@ -27,7 +27,6 @@ data class GameListRowUi(
 @Immutable
 data class GameListUiState(
     val groupName: String? = null,
-    val isQuickPlay: Boolean = false,
     val games: ImmutableList<GameListRowUi> = persistentListOf(),
     val pendingDelete: GameListRowUi? = null,
     val isLoading: Boolean = true,

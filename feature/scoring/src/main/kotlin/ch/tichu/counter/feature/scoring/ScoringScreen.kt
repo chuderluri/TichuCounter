@@ -164,7 +164,14 @@ private fun ScoringTopBar(
 fun ScoringContent(state: ScoringUiState, onEvent: (ScoringUiEvent) -> Unit, modifier: Modifier = Modifier) {
     if (state.status == ScoringStatus.LOADING) return
     Column(modifier.fillMaxSize()) {
-        TeamHeader(scoreA = state.scoreA, scoreB = state.scoreB, modifier = Modifier.padding(horizontal = 8.dp), winner = state.winner)
+        TeamHeader(
+            scoreA = state.scoreA,
+            scoreB = state.scoreB,
+            labelA = state.teamNameA.ifBlank { null },
+            labelB = state.teamNameB.ifBlank { null },
+            modifier = Modifier.padding(horizontal = 8.dp),
+            winner = state.winner,
+        )
         HorizontalDivider()
         RoundHistoryTable(
             rows = state.history,

@@ -21,7 +21,6 @@ data class PlayerRowUi(
 @Immutable
 data class PlayerListUiState(
     val groupName: String? = null,
-    val isQuickPlay: Boolean = false,
     val players: ImmutableList<PlayerRowUi> = persistentListOf(),
     val archivedCount: Int = 0,
     val showArchived: Boolean = false,

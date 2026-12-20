@@ -51,6 +51,10 @@ class PersonRepositoryImpl @Inject constructor(
         members.map { it.toDomain(isInCurrentGame = PersonId(it.id) in seated) }
     }
 
+    override fun observeAllGroupMembers(): Flow<Map<GroupId, List<Person>>> = personDao.observeAllGroupMembers().map { rows ->
+        rows.groupBy({ GroupId(it.groupId) }) { it.person.toDomain() }
+    }
+
     override fun observePerson(personId: PersonId): Flow<Person?> = personDao.observePerson(personId.value).map { it?.toDomain() }
 
     override suspend fun getPerson(personId: PersonId): Person? = personDao.getPerson(personId.value)?.toDomain()

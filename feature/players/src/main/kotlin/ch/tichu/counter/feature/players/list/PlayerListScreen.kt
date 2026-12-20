@@ -72,7 +72,7 @@ fun PlayerListScreen(
             )
         },
         floatingActionButton = {
-            if (!state.isQuickPlay && !state.isLoading) {
+            if (state.groupName != null && !state.isLoading) {
                 FloatingActionButton(onClick = { viewModel.onEvent(PlayerListUiEvent.AddClicked) }) {
                     Icon(Icons.Default.Add, contentDescription = stringResource(R.string.feature_players_add))
                 }
@@ -94,7 +94,7 @@ fun PlayerListContent(
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) return
-    if (state.isQuickPlay) {
+    if (state.groupName == null) {
         Column(modifier.fillMaxSize()) {
             GroupSelectorBar(
                 groupName = state.groupName,
@@ -103,8 +103,8 @@ fun PlayerListContent(
             )
             EmptyState(
                 icon = Icons.Default.Group,
-                title = stringResource(R.string.feature_players_quick_play_title),
-                description = stringResource(R.string.feature_players_quick_play_description),
+                title = stringResource(R.string.feature_players_no_group_title),
+                description = stringResource(R.string.feature_players_no_group_description),
                 modifier = Modifier.weight(1f),
                 action = {
                     Button(onClick = { onEvent(PlayerListUiEvent.SwitchGroupClicked) }) {

@@ -36,7 +36,6 @@ data class ActiveGroup(
     val onboardingDone: Boolean,
     val group: Group?,
 ) {
-    val isQuickPlay: Boolean get() = onboardingDone && group == null
     val needsOnboarding: Boolean get() = !onboardingDone
 }
 
@@ -56,13 +55,6 @@ class ObserveActiveGroupUseCase @Inject constructor(
 class SetActiveGroupUseCase @Inject constructor(private val preferences: PreferencesRepository) {
     suspend operator fun invoke(groupId: GroupId) {
         preferences.setActiveGroup(groupId)
-        preferences.setOnboardingDone(true)
-    }
-}
-
-class ClearActiveGroupUseCase @Inject constructor(private val preferences: PreferencesRepository) {
-    suspend operator fun invoke() {
-        preferences.setActiveGroup(null)
         preferences.setOnboardingDone(true)
     }
 }

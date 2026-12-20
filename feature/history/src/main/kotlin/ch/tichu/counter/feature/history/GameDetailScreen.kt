@@ -77,7 +77,14 @@ fun GameDetailScreen(
 fun GameDetailContent(state: GameDetailUiState, onEvent: (GameDetailUiEvent) -> Unit, modifier: Modifier = Modifier) {
     if (state.isLoading) return
     Column(modifier.fillMaxSize()) {
-        TeamHeader(state.scoreA, state.scoreB, winner = state.winner, modifier = Modifier.padding(horizontal = 8.dp))
+        TeamHeader(
+            scoreA = state.scoreA,
+            scoreB = state.scoreB,
+            labelA = state.teamNameA.ifBlank { null },
+            labelB = state.teamNameB.ifBlank { null },
+            winner = state.winner,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
         Text(
             state.teamANames + "     " + state.teamBNames,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),

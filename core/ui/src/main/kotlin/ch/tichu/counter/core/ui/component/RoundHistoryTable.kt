@@ -83,8 +83,8 @@ fun TeamHeader(
     scoreA: Int,
     scoreB: Int,
     modifier: Modifier = Modifier,
-    labelA: String = "TEAM A",
-    labelB: String = "TEAM B",
+    labelA: String? = null,
+    labelB: String? = null,
     winner: Team? = null,
 ) {
     val colors = TichuThemeDefaults.colors
@@ -93,11 +93,11 @@ fun TeamHeader(
             .fillMaxWidth()
             .height(IntrinsicSize.Min),
     ) {
-        TeamHeaderCell(labelA, scoreA, colors.teamA, winner == Team.A, Modifier.weight(1f))
+        TeamHeaderCell(labelA ?: "TEAM A", scoreA, colors.teamA, winner == Team.A, Modifier.weight(1f))
         TeamColumnDivider()
         Box(Modifier.width(RoundColumnWidth))
         TeamColumnDivider()
-        TeamHeaderCell(labelB, scoreB, colors.teamB, winner == Team.B, Modifier.weight(1f))
+        TeamHeaderCell(labelB ?: "TEAM B", scoreB, colors.teamB, winner == Team.B, Modifier.weight(1f))
     }
 }
 
