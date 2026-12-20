@@ -12,8 +12,9 @@ numbered, never deleted; superseded decisions get status `Superseded by ADR-xxxx
 | 0005 | Sync-ready entities from day one (UUID, updatedAt, syncState) | Accepted |
 | 0006 | Statistics derived from events, projection table only as cache | Accepted |
 | 0007 | Hilt, Navigation Compose, Ktor, WorkManager as framework choices | Accepted |
-| 0008 | Guest players and quick play mode                                 | Accepted |
+| 0008 | Guest players and quick play mode                                 | Superseded by ADR-0010 (quick play part) |
 | 0009 | Tichu entry via popup, seat-free player cell                      | Accepted |
+| 0010 | Remove quick play and redesign game setup                         | Accepted |
 
 Template:
 

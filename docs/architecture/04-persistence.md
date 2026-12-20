@@ -205,7 +205,7 @@ fields requires a Room migration that rewrites payloads.
 | `keep_screen_on`        | Boolean | true           |
 | `haptic_feedback`       | Boolean | true           |
 | `onboarding_done`       | Boolean | false (false = show first-start group picker) |
-| `active_group_id`       | String? | null (null + onboarding_done = quick play mode) |
+| `active_group_id`       | String? | active group for top-level screens |
 | `sync_enabled`          | Boolean | false (phase 4)|
 | `last_sync_at`          | Long?   | null (phase 4) |
 

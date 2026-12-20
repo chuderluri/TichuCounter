@@ -1,6 +1,6 @@
 # ADR-0008: Guest players and quick play mode
 
-- Status: Accepted
+- Status: Superseded by ADR-0010 (quick play part removed)
 - Date: 2026-09-04
 
 ## Context

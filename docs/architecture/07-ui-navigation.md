@@ -7,7 +7,7 @@ in each feature's `navigation` package; `app/TichuNavHost.kt` wires them.
 
 ```
 TichuNavHost (start = GroupPicker if onboarding not done, else Home)
-├── GroupPicker                       feature:groups   choose / create the active group, "Just play"
+├── GroupPicker                       feature:groups   choose / create the active group
 ├── GroupEdit(groupId: String?)       feature:groups   name, members, archive
 ├── Home                              feature:game     the one in-progress game, "New game"
 ├── PlayersGraph                      feature:players  persons of the active group
@@ -41,15 +41,7 @@ Switching groups while a game is in progress is allowed - the game keeps its
 own `groupId`; Home shows it regardless of the active group with a hint
 "Game in group X".
 
-**Quick play mode** (`active_group_id == null`, onboarding done): the game
-uses guest players `Player 1` … `Player 4`; names can be edited inline in the
-setup screen but are not stored as persons. Players and Stats tabs show an
-empty state "Create a group to keep players and statistics"; History lists
-the quick play games. The top bar shows "Quick play ▾" instead of a group
-name; tapping it opens the GroupPicker.
-
-**Guest players** are not limited to quick play: in a group game any slot can
-be filled with a guest (see GameSetup), e.g. when a visitor joins the table
+**Guest players**: any slot can be filled with a guest (see GameSetup), e.g. when a visitor joins the table
 once. Guests are drawn with a hollow dot `◌`, registered persons with a
 filled colour dot `●`.
 
@@ -72,50 +64,19 @@ Shown full-screen on first start and as a bottom sheet when switching later.
 |  Who is playing?                               |
 |  Choose a group                                |
 +------------------------------------------------+
-|  ┌──────────────────────────────────────────┐  |
-|  │ ● Family              6 members · 42 games│ |   tap = set active, go to Home
-|  └──────────────────────────────────────────┘  |   long press = edit group
-|  ┌──────────────────────────────────────────┐  |
-|  │ ● Tuesday club        9 members · 17 games│ |
-|  └──────────────────────────────────────────┘  |
-|  ┌──────────────────────────────────────────┐  |
-|  │ ● Office              4 members ·  3 games│ |
-|  └──────────────────────────────────────────┘  |
+|  Family                6 members · 42 games   |   tap = set active, go to Home
+|  Tuesday club          9 members · 17 games   |   pencil = edit group
+|  Office                4 members ·  3 games   |
 |                                                |
 |  [ + Create group ]                            |
-|                                                |
-|  ──────────────── or ────────────────          |
-|  [ ▶  Just play (no group, no statistics) ]    |   quick play mode
 +------------------------------------------------+
 ```
 
-First start (no groups yet):
-
-```
-+------------------------------------------------+
-|                                                |
-|            Tichu Counter                       |
-|                                                |
-|  ┌──────────────────────────────────────────┐  |
-|  │  ▶  JUST PLAY                            │  |   primary: straight to a game with
-|  │     Count points without registering     │  |   guest players
-|  │     players. No statistics.              │  |
-|  └──────────────────────────────────────────┘  |
-|  ┌──────────────────────────────────────────┐  |
-|  │  +  CREATE A GROUP                       │  |   secondary: name field appears inline
-|  │     Register players, keep history       │  |
-|  │     and statistics.                      │  |
-|  └──────────────────────────────────────────┘  |
-|                                                |
-+------------------------------------------------+
-```
-
-- State: `groups: ImmutableList<GroupUi>`, `activeGroupId`, `isFirstStart`.
+- State: `groups: ImmutableList<GroupUi>`, `isLoading`, `isCreating`, `newGroupName`, `nameError`.
 - Events: `GroupSelected(groupId)`, `CreateGroupClicked`, `EditGroup(groupId)`,
-  `JustPlayClicked`.
-- Effects: `NavigateToHome`, `NavigateToGroupEdit(groupId?)`, `NavigateToSetup`, `Dismiss`.
-- Use cases: `ObserveGroupsUseCase`, `SetActiveGroupUseCase`, `CreateGroupUseCase`,
-  `ClearActiveGroupUseCase` (quick play, sets `onboarding_done`).
+  `NewGroupNameChanged`, `ConfirmCreateGroup`, `CancelCreateGroup`.
+- Effects: `NavigateToHome`, `NavigateToGroupEdit(groupId?)`, `Dismiss`.
+- Use cases: `ObserveGroupsUseCase`, `SetActiveGroupUseCase`, `CreateGroupUseCase`.
 
 ### GroupEdit
 
@@ -188,7 +149,7 @@ middle, no FAB.
         └──────────────────────────────────┘
 ```
 
-- State: `activeGroup: GroupUi?` (null = quick play), `currentGame: GameSummaryUi?`, `isLoading`.
+- State: `groupName`, `groups`, `currentGame: GameSummaryUi?`, `isLoading`.
 - Events: `NewGameClicked`, `ResumeGame`, `AbandonAndStartConfirmed`, `SwitchGroupClicked`.
 - Effects: `NavigateToSetup(abandonCurrent: Boolean)`, `NavigateToScoring(gameId)`,
   `ShowAbandonConfirmation`, `OpenGroupPicker`.
@@ -197,77 +158,55 @@ middle, no FAB.
 
 ### GameSetup
 
-Two team columns, two slots each. No table view, no swap/rotate buttons.
+Top: two team columns with editable team names (pencil) and two slots each.
+Target score is hidden behind `::` in the top bar. Below: the active group's
+players under the group name as title, followed by all other groups and their
+players. Search filters across all groups. No group selector, no quick play.
 
 ```
-+------------------------------------------------+
-| <   New game · Tuesday club                    |   group is fixed for the game
-+------------------------------------------------+
-|       TEAM A          │ │        TEAM B         |   team colours
-|  ┌─────────────────┐  │ │  ┌─────────────────┐  |
-|  │ ● Anna        × │  │ │  │ ● Cleo        × │  |   filled slot: dot, name, clear
-|  └─────────────────┘  │ │  └─────────────────┘  |
-|  ┌─────────────────┐  │ │  ┌─────────────────┐  |
-|  │ ● Ben         × │  │ │  │ ◌ Player 4    ✎ │  |   guest slot: hollow dot, pencil = rename
-|  └─────────────────┘  │ │  └─────────────────┘  |   selected slot = team-coloured outline
-+------------------------------------------------+
-|  🔍 Search member…                      [+ New]|   members of the active group only
-|  ◌ Guest player (not saved, no statistics)     |   always first entry
-|  ○ Dan          last played today              |   tap = fills selected slot
-|  ○ Eva          last played 3 days ago         |   seated persons are greyed out
-|  ○ Fritz        never played                   |
-|  …                                (scrollable) |
-+------------------------------------------------+
-|  Target score  [ 1000 ▾ ]                      |
-|  [              START GAME               ]     |   enabled when 4 slots filled
-+------------------------------------------------+
++--------------------------------------------------+
+| <  New game                                   :: |
++--------------------------------------------------+
+|    TEAM A pencil       |       TEAM B pencil     |
+| +------------------+  |  +------------------+     |
+| | o  Anna       x  |  |  | o  Guest 3       |     |
+| +------------------+  |  +------------------+     |
+| +------------------+  |  +------------------+     |
+| | > o  Guest 2     |  |  | o  Guest 4       |     |
+| +------------------+  |  +------------------+     |
++--------------------------------------------------+
+|  TUESDAY CLUB                                [Q] |
+|  [Ada]  [Ben]  [Cleo]  [Dan]  [Eva]              |
+|  FAMILY                                          |
+|  [Fritz]  [Gina]  [Hugo]  [Ida]                  |
+|  OFFICE                                          |
+|  [Jan]  [Kai]                                    |
++--------------------------------------------------+
+|  [                 START GAME                    ] |
++--------------------------------------------------+
 ```
 
-- Slots map to seats: Team A top = `A1`, bottom = `A2`; Team B top = `B1`,
-  bottom = `B2`. The first empty slot is pre-selected; after filling one the
-  selection moves to the next empty slot so four taps fill the line-up.
-- **Guest player** is always the first entry in the picker. Tapping it fills
-  the selected slot with a guest named `Player n` (n = slot index 1-4); the
-  pencil icon on the slot opens an inline text field to rename the guest. Any
-  mix of registered and guest players is allowed; statistics are recorded for
-  the registered players only (`06-statistics.md`).
-- State: `group: GroupUi?` (null = quick play), `members` (active, searchable),
-  `seats: ImmutableMap<Seat, SeatOccupantUi?>`, `selectedSeat`, `ruleSet`,
-  `canStart`, `abandonCurrent: Boolean`, `error`.
-- Events: `SeatSelected(seat)`, `PersonPicked(personId)`, `GuestPicked`,
-  `GuestRenamed(seat, name)`, `ClearSeat(seat)`, `CreatePersonInline(name)`,
-  `TargetScoreChanged`, `StartGame`.
-- Effects: `NavigateToScoring(gameId)`, `ShowError(msgRes)`.
-- Use cases: `ObserveGroupMembersUseCase(groupId)`, `CreatePersonUseCase`
-  (adds the membership), `StartGameUseCase(groupId?, lineUp, ruleSet, abandonCurrent)`.
-- "+ New" offers two choices: create a new person, or add an existing person
-  from another group to this group.
-
-Quick play variant (no active group): all four slots are pre-filled with
-guests `Player 1`, `Player 2` (Team A) and `Player 3`, `Player 4` (Team B);
-tapping a slot opens the inline rename field. The member list is replaced by
-a hint.
-
-```
-+------------------------------------------------+
-| <   New game · Quick play                      |
-+------------------------------------------------+
-|       TEAM A          │ │        TEAM B         |
-|  ┌─────────────────┐  │ │  ┌─────────────────┐  |
-|  │ ◌ Player 1    ✎ │  │ │  │ ◌ Player 3    ✎ │  |   tap = rename inline
-|  └─────────────────┘  │ │  └─────────────────┘  |
-|  ┌─────────────────┐  │ │  ┌─────────────────┐  |
-|  │ ◌ Player 2    ✎ │  │ │  │ ◌ Player 4    ✎ │  |
-|  └─────────────────┘  │ │  └─────────────────┘  |
-+------------------------------------------------+
-|  ⓘ Playing without a group. Names are not      |
-|    saved and no statistics are recorded.       |
-|    [ Create a group instead ]                  |
-+------------------------------------------------+
-|  Target score  [ 1000 ▾ ]                      |
-|  [              START GAME               ]     |
-+------------------------------------------------+
-```
+- Slots map to seats in fill order `A1 -> A2 -> B1 -> B2`. The selected slot
+  uses the existing 2 dp team-coloured border. Picking a player fills the
+  selected slot and selects the next empty slot.
+- Empty seats are automatically guests (`Guest n`, italic). Every explicit
+  person/guest can be cleared back to an automatic guest; guests can be
+  renamed via pencil.
+- Player list: names only as text buttons, alphabetical, flowing left to
+  right and top to bottom, vertically scrollable. Each group is a section;
+  the active group is first. Search is a discreet magnifier icon and filters
+  over all groups. No new-person action here.
+- Team names are stored on `LineUp` (`teamNameA`, `teamNameB`) and shown in
+  the scoring header and game detail when set.
+- State: `selectedGroupId`, `groups` (with players per group), `slots`,
+  `selectedSeat`, `query`, `targetScore`, `teamNameA/B`, `canStart`,
+  `isStarting`.
+- Events: `SeatSelected`, `PersonPicked`, `ClearSeat`, `GuestRenamed`,
+  `QueryChanged`, `TeamNameChanged`, `TargetScoreChanged`, `StartGame`.
+- Effects: `NavigateToScoring(gameId)`, `ShowStartError`.
+- Use cases: `ObserveActiveGroupUseCase`, `ObserveGroupsUseCase`,
+  `ObserveAllGroupMembersUseCase`, `ObserveAllPersonsUseCase`,
+  `ObservePreferencesUseCase`, `StartGameUseCase`.
 
 ### Scoring (core screen)
 
@@ -494,36 +433,33 @@ Expanded ("Show rounds" tapped, dialog becomes scrollable):
 ```
 
 If Team B wins the layout mirrors: trophy and bold score on the right,
-headline "TEAM B WINS" with the Team B names. In quick play mode the names
-are the guest names and "Rematch" keeps them. The expanded state is UI-only
+headline "TEAM B WINS" with the Team B names. The expanded state is UI-only
 (`isRoundListExpanded` in the dialog state), not persisted.
 
 ### SwapPlayer (dialog)
 
-Reached from the `⇄` button in the Tichu sheet (see Scoring above); it is the
-only entry point for swapping during a game, so the player cell stays free for
-the Tichu tap.
+Reached from the swap button of a player cell; it is the only entry point for
+swapping during a game.
 
 ```
-        ┌──────────────────────────────────┐
-        │  Replace Ben (Team A)            │
-        │  🔍 Search…                      │
-        │  ◌ Guest player                  │   always first; name field appears inline
-        │  ○ Eva                           │
-        │  ○ Fritz                         │
-        │  ○ Gina                          │
-        │  + Create new person             │   group games only
-        │                       [Cancel]   │
-        └──────────────────────────────────┘
++--------------------------------------------------+
+|  Replace Ben (Team A)                            |
++--------------------------------------------------+
+|                                         [search] |
+|  [Ada]  [Cleo]  [Dan]  [Eva]                     |
+|  [Fritz]  [Gina]  [Hugo]  [Ida]                  |
+|  [Guest player]                                  |
++--------------------------------------------------+
+|                                    [Cancel]      |
++--------------------------------------------------+
 ```
 
-In quick play the list contains only the guest entry (rename field) since
-there are no registered persons to choose from.
-
-- State: `seat`, `currentOccupant`, `candidates` (active members not seated),
-  `search`, `isQuickPlay`.
-- Events: `Search(query)`, `PersonPicked(personId)`, `GuestPicked(name)`,
-  `CreatePersonInline(name)`, `Dismiss`.
+- Candidates are the game group's members not currently seated, as compact
+  alphabetical text buttons (same order as GameSetup); tap = immediate swap.
+- Search is a discreet magnifier icon expanding a query field. No new-person
+  action in the dialog.
+- Events: `QueryChanged`, `PersonPicked`, `GuestClicked`, `GuestNameChanged`,
+  `GuestConfirmed`, `Dismiss`.
 - Use case: `SwapPlayerUseCase(gameId, seat, newOccupant)` -> `PlayerSwapped` event.
 
 ### PlayerList / PlayerEdit
@@ -643,7 +579,7 @@ there are no registered persons to choose from.
   taking the team colour. No delete icon: **swipe left** deletes after
   confirmation, **long press** opens the same dialog. An abandoned game is
   read-only: `GameAbandoned` is terminal, so neither the list nor the detail
-  screen offers Continue for it. In quick play mode the list shows the quick
+  screen offers Continue for it.
   play games (`groupId == null`) instead. Guest names get a hollow
   `OccupantDot` and are italic.
 - Detail: reuses `TeamHeader` + `RoundHistoryTable` from the scoring screen,

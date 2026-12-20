@@ -13,8 +13,6 @@ Status legend: [ ] open, [~] in progress, [x] done.
 Implemented in 02, 04-07 and ADR-0008 (see documents). Items worth noting
 for later phases:
 
-- Quick play -> group conversion (optional, phase 3): "Convert to group"
-  action that creates a group + persons from the quick play game's guest names.
 - `durationMinutes` in the game finished dialog: no model change needed
   (`startedAt` / `lastEventAt` already in `GameState`), only a mapper in the
   UI layer.
