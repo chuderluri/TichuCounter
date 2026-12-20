@@ -2,695 +2,246 @@
 
 ## Navigation graph
 
-Navigation Compose with type-safe `@Serializable` route objects. Routes live
-in each feature's `navigation` package; `app/TichuNavHost.kt` wires them.
+Navigation Compose with type-safe `@Serializable` route objects (`core/ui/navigation/TopLevelRoutes.kt`).
+Cross-feature navigation is passed as lambdas from `app/TichuApp.kt`.
 
 ```
-TichuNavHost (start = GroupPicker if onboarding not done, else Home)
-├── GroupPicker                       feature:groups   choose / create the active group
-├── GroupEdit(groupId: String?)       feature:groups   name, members, archive
-├── Home                              feature:game     the one in-progress game, "New game"
-├── PlayersGraph                      feature:players  persons of the active group
-│   ├── PlayerList
-│   └── PlayerEdit(personId: String?)
-├── GameSetup                         feature:game     fill 4 slots (members or guests)
+TichuNavHost (start = Home)
+├── Home                              feature:game     current game, "Start a new game"
+├── Groups (PlayersGraph)             feature:players  group selector, members of active group
+│   └── PlayerEdit(personId: String)                   edit existing person
+├── GroupCreate                       feature:groups   create group (name only)
+├── GroupEdit(groupId: String)        feature:groups   rename, members, archive/unarchive
+├── GameSetup(abandonCurrent)         feature:game     fill 4 slots (members or guests)
 ├── Scoring(gameId: String)           feature:scoring  live game
-│   └── SwapPlayer(gameId, seat)      dialog destination
+│   └── SwapPlayer(gameId, seat)      dialog destination (PlayerPickerDialog)
 ├── HistoryGraph                      feature:history
 │   ├── GameList
 │   └── GameDetail(gameId: String)
 ├── StatisticsGraph                   feature:statistics
-│   ├── Leaderboard
-│   └── PersonStatistics(personId: String)
-└── Settings                          feature:settings
+│   └── Leaderboard (placeholder)
+├── Settings                          feature:settings
+└── BugReport                         feature:bugreport
 ```
 
-Bottom navigation (Material 3 `NavigationBar`) on top-level destinations:
-**Play** (Home), **Players**, **History**, **Stats**. Settings via top bar icon.
-The scoring screen hides the bottom bar (full-screen, keep-screen-on).
+Bottom navigation on top-level destinations: **Play** (Home), **Groups**
+(PlayersGraph), **History**, **Stats**. Labels are string resources. The bottom
+bar is hidden on Scoring, Settings, BugReport and nested screens. Settings is
+reached via the gear icon on Play.
 
-Cross-feature navigation is expressed as lambdas passed into each graph
-builder (`onNavigateToScoring: (GameId) -> Unit`) so features stay decoupled.
+Every screen top bar shares `TopBarActionsMenu` (⋮): screen-specific items are
+passed in, and **Report a bug** always lives inside the ⋮ menu.
 
-**Active group**: the current group id lives in DataStore
-(`active_group_id`) and is exposed by `ObserveActiveGroupUseCase`. Every
-list-type ViewModel (players, history, statistics, home) combines its data
-flow with the active group. The group name is shown in the top bar of the
-top-level screens; tapping it opens the `GroupPicker` as a bottom sheet.
-Switching groups while a game is in progress is allowed - the game keeps its
-own `groupId`; Home shows it regardless of the active group with a hint
-"Game in group X".
+**Active group**: stored in DataStore (`active_group_id`). `Groups` and
+`History` show a `GroupSelectorBar` with an inline dropdown (width matches the
+bar) listing groups; archived groups are marked `(archived)` and can be
+selected to reach `GroupEdit` and unarchive them. The Groups bar has a separate
+edit button next to it. Play has no group selector; the running game card shows
+its own group.
 
-**Guest players**: any slot can be filled with a guest (see GameSetup), e.g. when a visitor joins the table
-once. Guests are drawn with a hollow dot `◌`, registered persons with a
-filled colour dot `●`.
+**Game group resolution** (`resolveGameGroupId`, core:domain): Setup
+automatically assigns the game's group from the selected registered players:
+majority of memberships wins; ties prefer the active group, then alphabetical
+order; all guests fall back to the active group (or the first group). The
+resolved group is shown as `Group · <name>` in the Setup footer.
 
-## Screen contracts
+**Guest players**: any seat can be filled with a guest; guests are italic and
+have no dots or statistics.
 
-Each screen defines in `XxxUiState.kt`:
+## Screens
 
-```kotlin
-@Immutable data class XxxUiState(...)
-sealed interface XxxUiEvent
-sealed interface XxxUiEffect
-```
-
-### GroupPicker (first start / switch)
-
-Shown full-screen on first start and as a bottom sheet when switching later.
+### Home / Play
 
 ```
-+------------------------------------------------+
-|  Who is playing?                               |
-|  Choose a group                                |
-+------------------------------------------------+
-|  Family                6 members · 42 games   |   tap = set active, go to Home
-|  Tuesday club          9 members · 17 games   |   pencil = edit group
-|  Office                4 members ·  3 games   |
-|                                                |
-|  [ + Create group ]                            |
-+------------------------------------------------+
++--------------------------------------------------+
+| Play                                    [⚙] [⋮]  |
++--------------------------------------------------+
+|  ┌────────────────────────────────────────────┐  |
+|  │ 👥 Tuesday Club                            │  |
+|  │      TEAM A     :     TEAM B               │  |
+|  │        390     :       310                 │  |
+|  │  Anna · Ben         Cleo · Dan             │  |
+|  │ Round 4                      [ ▶ CONTINUE ] │  |
+|  │ Started today 19:32                        │  |
+|  └────────────────────────────────────────────┘  |
+|  [ ▶ START A NEW GAME ]                          |
++--------------------------------------------------+
+| ○ Play   ○ Groups   ○ History   ○ Stats          |
++--------------------------------------------------+
 ```
 
-- State: `groups: ImmutableList<GroupUi>`, `isLoading`, `isCreating`, `newGroupName`, `nameError`.
-- Events: `GroupSelected(groupId)`, `CreateGroupClicked`, `EditGroup(groupId)`,
-  `NewGroupNameChanged`, `ConfirmCreateGroup`, `CancelCreateGroup`.
-- Effects: `NavigateToHome`, `NavigateToGroupEdit(groupId?)`, `Dismiss`.
-- Use cases: `ObserveGroupsUseCase`, `SetActiveGroupUseCase`, `CreateGroupUseCase`.
+- Shows the single `IN_PROGRESS` game (with its group name) or "No game in
+  progress"; round and start time are stacked left of the Continue button.
+- "Start a new game" asks to abandon the current game first when one is
+  running.
+
+### Groups (formerly Players)
+
+```
++--------------------------------------------------+
+| Groups                [+ New group]       [⋮]    |
++--------------------------------------------------+
+| [ 👥 Tuesday Club              ▾ ]   [ ✎ ]       |  dropdown / separate edit
++--------------------------------------------------+
+| ● Anna      12 games                             |
+| ● Ben        9 games                           🎮 |
+| ● Eva        0 games                             |
+|                                   ( + )          |
++--------------------------------------------------+
+| ○ Play   ● Groups   ○ History   ○ Stats          |
++--------------------------------------------------+
+```
+
+- No search field in the list; rows show only game count (+ "archived"; 🎮 when
+  seated in the running game).
+- `⋮`: Show/Hide archived (n), Report a bug.
+- `+` opens `PlayerPickerDialog` ("Add player" + search icon):
+  - "New player" name field + "Add new player" button (creates in active group),
+  - divider "or select existing", then `GroupedPlayerPicker` over other
+    groups (active group hidden, existing members filtered);
+  - tapping an existing player adds membership immediately.
+- Empty state without group offers "Create a group".
+
+### GroupCreate
+
+Single name field + Create button; creates the group, sets it active and
+returns to the caller (`popBackStack`).
 
 ### GroupEdit
 
-Manages the group itself and its members. Members can be edited here (name,
-colour) via the same `PlayerEdit` screen; editing is blocked for persons
-seated in the in-progress game.
-
 ```
-+------------------------------------------------+
-| <   Edit group                        [Save]   |
-+------------------------------------------------+
-|  Name  [ Tuesday club                 ]        |
-|                                                |
-|  MEMBERS (9)                                   |
-|  ● Anna                            [✎]  [×]    |   ✎ = edit person (PlayerEdit)
-|  ● Ben                             [✎]  [×]    |   × = remove from group (person stays global)
-|  ● Cleo   (in current game)        [ ]  [ ]    |   greyed: cannot edit/remove while playing
-|  …                                             |
-|  [ + Add existing person ]  [ + New person ]   |   existing = picker over all persons
-|                                                |
-|  ─────────────────────────────────────         |
-|  [ Archive group ]                             |
-+------------------------------------------------+
++--------------------------------------------------+
+| <  Edit group                          [⋮] [Save]|
++--------------------------------------------------+
+| Name [ Tuesday club                        ]     |
+| MEMBERS (3)                                      |
+| ● Anna                                [×]        |
+| ● Ben   (in current game)            [ ]         |
+| [ Select existing player ]   [ New player ]      |
+| [ Archive group ]                                |
++--------------------------------------------------+
 ```
 
-- State: `group: GroupUi`, `members: ImmutableList<MemberUi>` (with
-  `isInCurrentGame` flag), `allPersons` (for "add existing"), `nameError`.
-- Events: `NameChanged`, `Save`, `EditMember(personId)`, `RemoveMember(personId)`,
-  `AddExistingClicked`, `AddNewClicked`, `Archive`.
-- Effects: `NavigateToPlayerEdit(personId?)`, `ShowSnackbar(msgRes)`, `NavigateBack`.
-- Use cases: `UpdateGroupUseCase`, `AddGroupMemberUseCase`,
-  `RemoveGroupMemberUseCase`, `ArchiveGroupUseCase`, `ObserveAllPersonsUseCase`,
-  `ObserveCurrentGameUseCase` (to lock seated members).
-- Editing or removing a member who is seated in the in-progress game is
-  rejected with the snackbar "Finish or abandon the current game first".
+- Save stores the current name (changed or not) and closes the screen.
+- `Select existing player` opens `PlayerPickerDialog` titled "Select player"
+  with search; current group hidden, existing members filtered.
+- `New player` creates a person directly in this group.
+- Members cannot be edited here; `×` removes from the group (disabled while
+  seated in the running game). Archive/unarchive toggles; archiving clears the
+  active group.
 
-### Home
+### PlayerEdit
 
-Only **one** game can be in progress on the device, so Home shows either that
-single game or the empty state.
-
-```
-+------------------------------------------------+
-| Tuesday club ▾                            [⚙]  |   group name = tap to switch group
-+------------------------------------------------+
-|  CURRENT GAME                                  |
-|  ┌──────────────────────────────────────────┐  |
-|  │        TEAM A       :       TEAM B       │  |
-|  │         390         :        310         │  |   tap anywhere = resume
-|  │     Anna · Ben              Cleo · Dan   │  |
-|  │  Round 4 · started today 19:32           │  |
-|  │                       [ ▶ CONTINUE ]     │  |
-|  └──────────────────────────────────────────┘  |
-|                                                |
-|                                     ( + New )  |   FAB
-+------------------------------------------------+
-| ● Play   ○ Players   ○ History   ○ Stats       |   NavigationBar
-+------------------------------------------------+
-```
-
-Empty state (no game in progress): big "Start a new game" button in the
-middle, no FAB.
-
-"New game" while a game is in progress opens a short confirmation:
-
-```
-        ┌──────────────────────────────────┐
-        │  Abandon current game?           │
-        │       [Cancel]  [Abandon & new]  │
-        └──────────────────────────────────┘
-```
-
-- State: `groupName`, `groups`, `currentGame: GameSummaryUi?`, `isLoading`.
-- Events: `NewGameClicked`, `ResumeGame`, `AbandonAndStartConfirmed`, `SwitchGroupClicked`.
-- Effects: `NavigateToSetup(abandonCurrent: Boolean)`, `NavigateToScoring(gameId)`,
-  `ShowAbandonConfirmation`, `OpenGroupPicker`.
-- Use cases: `ObserveActiveGroupUseCase`, `ObserveCurrentGameUseCase`
-  (the single `IN_PROGRESS` game or null).
+Edit existing person only (new players are created from the Add-player dialog
+or GroupEdit). Name + group membership chips are saved together with Save.
+Archive/delete are immediate (delete asks for confirmation and is only shown
+when the player never played). Seated players in the running game are locked
+(read-only banner). Avatar colour is not shown in the UI.
 
 ### GameSetup
 
-Top: two team columns with editable team names (pencil) and two slots each.
-Target score is hidden behind `::` in the top bar. Below: the active group's
-players under the group name as title, followed by all other groups and their
-players. Search filters across all groups. No group selector, no quick play.
-
 ```
 +--------------------------------------------------+
-| <  New game                                   :: |
+| <  New game                                  [⋮] |
 +--------------------------------------------------+
-|    TEAM A pencil       |       TEAM B pencil     |
-| +------------------+  |  +------------------+     |
-| | o  Anna       x  |  |  | o  Guest 3       |     |
-| +------------------+  |  +------------------+     |
-| +------------------+  |  +------------------+     |
-| | > o  Guest 2     |  |  | o  Guest 4       |     |
-| +------------------+  |  +------------------+     |
-+--------------------------------------------------+
-|  TUESDAY CLUB                                [Q] |
-|  [Ada]  [Ben]  [Cleo]  [Dan]  [Eva]              |
-|  FAMILY                                          |
-|  [Fritz]  [Gina]  [Hugo]  [Ida]                  |
-|  OFFICE                                          |
-|  [Jan]  [Kai]                                    |
-+--------------------------------------------------+
-|  [                 START GAME                    ] |
+|    TEAM A ✎        |        TEAM B ✎             |
+|  [Anna        ✎×]  |  [Guest 3           ✎×]     |
+|  [Guest 2        ×]|  [Ben               ✎×]     |
+| GroupedPlayerPicker (groups; search icon;          |
+| seated candidates disabled)                        |
+| Group · Tuesday Club                               |
+| Target score                     [ 1000 ▾ ]       |
+| [ START GAME ]                                     |
 +--------------------------------------------------+
 ```
 
-- Slots map to seats in fill order `A1 -> A2 -> B1 -> B2`. The selected slot
-  uses the existing 2 dp team-coloured border. Picking a player fills the
-  selected slot and selects the next empty slot.
-- Empty seats are automatically guests (`Guest n`, italic). Every explicit
-  person/guest can be cleared back to an automatic guest; guests can be
-  renamed via pencil.
-- Player list: names only as text buttons, alphabetical, flowing left to
-  right and top to bottom, vertically scrollable. Each group is a section;
-  the active group is first. Search is a discreet magnifier icon and filters
-  over all groups. No new-person action here.
-- Team names are stored on `LineUp` (`teamNameA`, `teamNameB`) and shown in
-  the scoring header and game detail when set.
-- State: `selectedGroupId`, `groups` (with players per group), `slots`,
-  `selectedSeat`, `query`, `targetScore`, `teamNameA/B`, `canStart`,
-  `isStarting`.
-- Events: `SeatSelected`, `PersonPicked`, `ClearSeat`, `GuestRenamed`,
-  `QueryChanged`, `TeamNameChanged`, `TargetScoreChanged`, `StartGame`.
-- Effects: `NavigateToScoring(gameId)`, `ShowStartError`.
-- Use cases: `ObserveActiveGroupUseCase`, `ObserveGroupsUseCase`,
-  `ObserveAllGroupMembersUseCase`, `ObserveAllPersonsUseCase`,
-  `ObservePreferencesUseCase`, `StartGameUseCase`.
+- Slots default to auto-guests; picking a person fills the selected/next seat;
+  team names and guest names editable via dialogs.
+- Bottom bar shows resolved group, target score (default from preferences) and
+  Start.
 
-### Scoring (core screen)
-
-Layout (portrait). The screen is a two-column sheet: Team A left, Team B right,
-separated by a narrow round-number column whose vertical rules run from the
-team header down to the player section.
+### Scoring
 
 ```
 +--------------------------------------------------+
-| <   Round 7                 [undo] [redo] [⋮]    |   fixed top
+| ← Round 4              ↶  ↷  [⋮]                 |
 +--------------------------------------------------+
-|       TEAM A           │ │          TEAM B        |   fixed top: team names (titleLarge)
-|         390            │ │          310           |   running total (displayLarge, team colour)
-|  ─────────────────────┼─┼──────────────────────   |
-|  T✓    160            │4│    40                   |   history: scrollable, adaptive height
-|         30            │5│   270           GT✓     |   (fills whatever space is left between
-|  DS    200            │6│     0                   |   header and the fixed bottom block)
-|  ─────────────────────┼─┼──────────────────────   |
-| ╭─────────╮╭─────────╮ ╭─────────╮╭─────────╮     |
-| │ Anna ▾  ││ Ben ▾   │ │ Cleo ▾  ││ Dan ▾   │     |   fixed bottom: players + Tichu state
-| │ Tichu ✓ ││         │ │         ││ Grand ✗ │     |   (tap cell = sheet, long press = quick Tichu)
-| ╰─────────╯╰─────────╯ ╰─────────╯╰─────────╯     |
-| ╭────────────────────╮ ╭────────────────────╮    |
-| │     Double win     │ │     Double win     │    |   fixed bottom: double win per team
-| ╰────────────────────╯ ╰────────────────────╯    |
-|  ─────────────────────┼─┼──────────────────────   |
-|    [ 60 ] +100        │ : │      [ 40 ] -200      |   fixed bottom: card points + Tichu bonus
+|  TEAM A  :  TEAM B                               |
+|   390        310                                 |
 +--------------------------------------------------+
-|      7        8        9        ⌫                |   fixed bottom: keypad
-|      4        5        6        +/-              |
-|      1        2        3        OK               |
-|               0                                  |
+| T✓  60 → 60      | 1 |       40 → 40             |  running totals toggle in ⋮
+| ...                                              |
++--------------------------------------------------+
+| [Anna ▾][Cleo ▾] | [Ben ▾][Dan ▾]                |  player cells / Tichu
+| [ Double win A ][ Double win B ]                 |
+| [ 60 : 40 ]                                      |
+| [7][8][9][⌫]   [4][5][6][+/-] [1][2][3][ OK ]   |
+| [  0      ] [⌄ klein]                            |  collapse button bottom right
 +--------------------------------------------------+
 ```
 
-Numbers in the sketch: round 4 = A 60 cards, round 5 = B 70 cards + 200 Grand
-Tichu, round 6 = double win A; totals 390 / 310. Current input: A 60 with Anna's
-Small Tichu made (+100), B 40 with Dan's Grand Tichu lost (-200). Ben and Cleo
-have no call (empty cell).
+- `⋮`: Show/Hide running totals, Abandon game, Report a bug.
+- Round rows show the round's points plus `→ <running total>` from round 2 on.
+- Small collapse button hides Tichu/player entry, score input and keypad to
+  give the history more room; collapsed state shows the same small button in a
+  narrow bottom bar.
+- Player cell: tap opens the Tichu sheet (No call / Tichu / Grand, made/lost),
+  which has a full-width **Swap player** button; long-press cycles Small Tichu.
+- Finished dialog: New game / Close; Close collapses the input panel. No Home
+  button and no draw. Fade-out/undo/redo behave as before.
 
-Layout rules:
+### SwapPlayer
 
-- Vertical structure: `Column` with the header (team names + totals) anchored
-  to the top, the bottom block (players, input row, keypad) anchored to the
-  bottom, and the history `LazyColumn` taking the remaining height with
-  `Modifier.weight(1f)`. On small screens the history shrinks to a few rows and
-  scrolls; on tall screens it grows. It auto-scrolls to the newest round.
-- Team names use `titleLarge`, totals use `displayLarge` (largest text on the
-  screen), both in the team colour, no spacing between them.
-- The round-number column is as narrow as two digits; thin vertical rules on
-  both sides separate the team columns in the header and the history. The
-  player block below has no vertical rules - its two team groups are separated
-  by a gap only, so the cells and the double-win buttons get the full width
-  (same horizontal padding as the keypad). Thin horizontal rules separate
-  totals/history, history/players and players/input.
-- History rows show the round total per team (cards + Tichu bonus). Badges
-  sit at the outer edge of each team column: `T✓`/`T✗` Small Tichu made/lost,
-  `GT✓`/`GT✗` Grand Tichu, `DS` double win. Multiple badges stack.
-- Player section: one rounded cell per player, two cells per team side by side.
-  Each cell has two lines: the player name plus a `▾` chevron on the first
-  line (the tap target), the Tichu state text on the second. The player row has
-  a fixed height (46dp), so every cell is the same height and its content is
-  vertically centred - a cell without a call shows the name in the middle. The
-  border is always 1dp in a muted team
-  outline (`teamAOutline`/`teamBOutline`, ~60 % alpha); border width is never
-  meaningful. The cell background carries the Tichu state: tinted green for
-  `made`, tinted red for `lost`, neutral when no call is set. No seat labels
-  (`A1`/`B2`) and no registered/guest dot are shown here; both are irrelevant
-  while playing.
-- Tichu entry is a sheet, not a toggle cycle. Tapping a cell opens a modal
-  bottom sheet: the player name centred in the team colour, a `⇄` icon button
-  next to it that opens the `SwapPlayer` destination, then five large buttons in
-  a grid - `No call` across the full width, then `Tichu ✓ made` / `Tichu ✗ lost`
-  and `Grand ✓ made` / `Grand ✗ lost` as two rows of two. Tapping a button
-  applies it immediately and closes the sheet.
-- Each button carries its tone as a permanent background, using the same tints
-  as the player cell: light green for `made`, light red for `lost`, grey for
-  `No call`. Only the selection moves: the chosen button gets a 2dp border in
-  the default (`primary`) colour, the others have none. The five buttons are
-  mutually exclusive, so "at most one call per seat" holds.
-- Long press on a cell is the quick path for the Small Tichu states: it cycles
-  `No call -> Tichu ✓ made -> Tichu ✗ lost -> No call`. A `Grand` call is
-  replaced by `Tichu ✓ made` (start of the Small cycle); the sheet remains the
-  only way to set or clear a Grand Tichu. While a double win is active for one
-  team, the cycle starts at `Tichu ✗ lost` for the losing team (a `made` call
-  can only belong to the winner). Haptics confirm the gesture.
-- Guests: no marker in the player section. A guest's Tichu still counts for the
-  team (only statistics are skipped, see `06-statistics.md`); a guest is
-  replaced via the `⇄` action in the Tichu sheet.
-- Input row: `[cards] bonus : [cards] bonus`. The active card field is outlined
-  in its team colour with 2dp (the focus signal of the points input; every other
-  border in the screen stays 1dp), the inactive one with 1dp. Tapping a card
-  field or a team total makes that team active. The bonus is the sum of the
-  team's Tichu states (`+100`, `-200`, blank when none), green for positive, red
-  for negative. The card field is centred in its half and stays put when a bonus
-  appears - the bonus sits in a fixed-width slot at the trailing edge of that
-  half. No separate preview line; the totals in the header update after OK.
-- Double win: a button below the two player cells of its team, 40dp tall, with
-  the muted team outline while off and a solid team
-  colour fill with `onTeam` text and `✓ Double win` while on - the strongest
-  contrast in the block. The two buttons are mutually exclusive: activating one
-  disables the other and makes `Tichu ✓ made` / `Grand ✓ made` not selectable for
-  the losing team (a successful call can only belong to the winning team). While
-  active the card fields show `200 : 0` (or `0 : 200`) read-only and the digits
-  are disabled. Deselecting the button clears the entered card points; leaving
-  the double win through Backspace keeps them (see below).
-- Entering the double-win value (`RuleSet.doubleWinValue`, default `200`) in a
-  card field is a shortcut that activates that team's double win: the value is
-  outside the valid card-point range, so the intent is unambiguous. The button
-  reflects the same state.
-- Backspace stays enabled while a double win is active and clears the double win
-  first (without removing a digit), so a mistyped `200` can be corrected. Only
-  the next backspace removes a digit.
-- Tapping an old history row opens a read-only detail popup (line-up of that
-  round, Tichu calls); corrections go through undo.
+Reuses `PlayerPickerDialog`:
 
-- State: `gameId`, `status`, `scoreA`, `scoreB`, `targetScore`,
-  `seats: ImmutableMap<Seat, SeatUi>` (`SeatUi`: occupant + `tichuCall: TichuCall?`
-  from the draft), `tichuEditor: TichuEditorUi?` (`seat`, `currentSelection`,
-  drives the modal sheet), `draft: RoundDraftUi` (entered values, active team,
-  sign, doubleWin, tichuCalls, bonusA, bonusB), `validation: RoundValidationUi?`
-  (errors/warnings), `rounds: ImmutableList<RoundRowUi>`, `canUndo`, `canRedo`,
-  `winner`.
-- Events: `Digit(n)`, `Backspace`, `ToggleSign`, `Clear`, `SwitchTeam(team)`,
-  `DoubleWin(team?)`, `PlayerClicked(seat)` (opens the Tichu sheet),
-  `TichuOptionSelected(seat, TichuCall?)`, `TichuQuickSetRequested(seat)`
-  (long press), `SwapPlayerRequested(seat)`, `ConfirmRound`, `Undo`, `Redo`,
-  `RoundRowClicked(roundNumber)`, `FinishGameAcknowledged`, `AbandonGame`.
-- Effects: `ShowRoundSavedSnackbar(roundNumber)`, `ShowSnackbar(msgRes)`,
-  `Haptic(type)`, `NavigateToSwapDialog(gameId, seat)`, `ShowRoundDetail(roundNumber)`,
-  `ShowGameFinishedDialog(winner)`, `NavigateBack`.
-- Use cases: `ObserveGameStateUseCase`, `ValidateRoundUseCase`,
-  `PreviewRoundUseCase` (computes the bonus values shown in the input row),
-  `RecordRoundUseCase`, `UndoLastEventUseCase`, `RedoLastEventUseCase`,
-  `AbandonGameUseCase`.
-- Behaviour details:
-  - Typing into Team A auto-fills B = 100 - A (and vice versa). Tapping a card
-    field or a team total makes that team active and allows explicit override.
-  - Tichu is entered **at the end of the round**, not announced. Tapping a
-    player cell opens the Tichu sheet; picking a row writes one `TichuCall` for
-    that seat into the draft. The calls are written into
-    `RoundScored.tichuCalls` on confirm and reset after each round.
-  - `TichuQuickSetRequested` (long press) only applies when the seat has no
-    call yet: it sets `TichuType.SMALL` with `success = true`. It never
-    overwrites, clears or changes an existing call, so a deliberate `lost`
-    entry cannot be lost to a stray long press.
-  - The cell background shows the state (green/red/neutral) and the second line
-    the label (`Tichu ✓`, `Tichu ✗`, `Grand ✓`, `Grand ✗`, empty for no call).
-    The empty cell still announces "No call, tap to set Tichu" via
-    `semantics { stateDescription }` even though it renders no text.
-  - The bonus next to each card field makes the Tichu effect visible before
-    confirming; the header totals update after OK.
-  - `OK` disabled while validation has errors; warnings show inline above the
-    keypad.
-  - Game finished -> dialog (below). Undo remains available from the dialog.
+- Title `Replace <Name>` + search icon.
+- Field "Guest player" (prefilled `Guest n`) + "Swap in guest" button.
+- Divider "or select existing" + grouped picker over all non-archived groups
+  (game group first, active group next); seated players disabled.
 
-Tichu sheet (opened by tapping a player cell):
-
-```
-        ╭──────────────────────────────────╮
-        │              Anna            ⇄   │   name centred in team colour
-        │ ──────────────────────────────── │
-        │  ╭────────────────────────────╮  │
-        │  │          No call           │  │   grey background
-        │  ╰────────────────────────────╯  │
-        │  ╭──────────────╮╭──────────────╮│
-        │  │  Tichu ✓     ││  Tichu ✗     ││   green / red background,
-        │  ╰──────────────╯╰──────────────╯│   selection = 2dp border
-        │  ╭──────────────╮╭──────────────╮│
-        │  │  Grand ✓     ││  Grand ✗     ││
-        │  ╰──────────────╯╰──────────────╯│
-        ╰──────────────────────────────────╯
-```
-
-Tapping a button applies it immediately and dismisses the sheet. Every button
-keeps its tone background; only the selected one carries the 2dp border. The `⇄`
-button opens the `SwapPlayer` destination (below). While a double win is active
-for one team, the `✓ made` buttons are disabled for the losing team.
-
-Game finished dialog:
-
-```
-        ┌──────────────────────────────────┐
-        │            TEAM A WINS           │   headline in team colour
-        │            Anna · Ben            │   winner names directly below
-        │                                  │
-        │      🏆                          │   trophy on the winner's side
-        │     1010        :        850     │   final score, winner bold
-        │    TEAM A              TEAM B    │
-        │                       Cleo · Dan │
-        │                                  │
-        │       12 rounds · 48 min         │
-        │                                  │
-        │  [ ▾ Show rounds ]               │   expands the round table inline
-        │                                  │
-        │  [ Rematch ]  [ New game ]       │
-        │  [ Undo last round ]  [ Home ]   │
-        └──────────────────────────────────┘
-```
-
-Expanded ("Show rounds" tapped, dialog becomes scrollable):
-
-```
-        ┌──────────────────────────────────┐
-        │            TEAM A WINS           │
-        │            Anna · Ben            │
-        │      🏆                          │
-        │     1010        :        850     │
-        │    TEAM A              TEAM B    │
-        │                       Cleo · Dan │
-        │       12 rounds · 48 min         │
-        │  [ ▴ Hide rounds ]               │
-        │  ─────────────┼──┼─────────────  │
-        │  T✓   160     │ 1│    40         │   same RoundHistoryTable as the
-        │        30     │ 2│   270   GT✓   │   scoring screen, read-only
-        │  DS   200     │ 3│     0         │
-        │  ·····  Dan → Eva  ·····         │
-        │        60     │ 4│    40   T✗    │
-        │  …                               │
-        │  ─────────────┴──┴─────────────  │
-        │  [ Rematch ]  [ New game ]       │
-        │  [ Undo last round ]  [ Home ]   │
-        └──────────────────────────────────┘
-```
-
-If Team B wins the layout mirrors: trophy and bold score on the right,
-headline "TEAM B WINS" with the Team B names. The expanded state is UI-only
-(`isRoundListExpanded` in the dialog state), not persisted.
-
-### SwapPlayer (dialog)
-
-Reached from the swap button of a player cell; it is the only entry point for
-swapping during a game.
+### History
 
 ```
 +--------------------------------------------------+
-|  Replace Ben (Team A)                            |
+| History                                   [⋮]    |
 +--------------------------------------------------+
-|                                         [search] |
-|  [Ada]  [Cleo]  [Dan]  [Eva]                     |
-|  [Fritz]  [Gina]  [Hugo]  [Ida]                  |
-|  [Guest player]                                  |
+| [ 👥 Tuesday club                ▾ ]             |
 +--------------------------------------------------+
-|                                    [Cancel]      |
+| FINISHED · 2                                     |
+|  | Anna ... 1010 : 850 ... Cleo |                 |
+|  | 8 rounds                  3 days ago |        |  rounds left, date right
 +--------------------------------------------------+
 ```
 
-- Candidates are the game group's members not currently seated, as compact
-  alphabetical text buttons (same order as GameSetup); tap = immediate swap.
-- Search is a discreet magnifier icon expanding a query field. No new-person
-  action in the dialog.
-- Events: `QueryChanged`, `PersonPicked`, `GuestClicked`, `GuestNameChanged`,
-  `GuestConfirmed`, `Dismiss`.
-- Use case: `SwapPlayerUseCase(gameId, seat, newOccupant)` -> `PlayerSwapped` event.
+- Shows only `FINISHED` games; abandoned games can be shown via `⋮` (Show/Hide
+  abandoned, ✓ when active). In-progress games live on Play. Mac OS/Windows
+  style swipe-left or long-press deletes a game after confirmation.
+- GameDetail: two-column team names under `TeamHeader`, history table with
+  running totals toggle in `⋮`.
 
-### PlayerList / PlayerEdit
+### Statistics
 
-```
-+------------------------------------------------+   +------------------------------------------------+
-| Players · Tuesday club ▾       [⇅ sort] [⋮]    |   | <   Edit player                     [Save]     |
-+------------------------------------------------+   +------------------------------------------------+
-|  🔍 Search…                                    |   |                    ( A )                       |   large avatar preview
-|  ● Anna        12 games · last played today    |   |                                                |
-|  ● Ben         12 games · today                |   |  Name  [ Anna                        ]         |
-|  ● Cleo         9 games · 3 days ago     🎮    |   |        Name already exists  (error text)       |
-|  ● Dan          9 games · 3 days ago     🎮    |   |                                                |
-|  ● Eva          4 games · 2 weeks ago          |   |  Colour                                        |
-|  ○ Fritz        0 games                        |   |  ● ● ● ● ● ● ● ●                               |   palette, selected has ring
-|                                                |   |                                                |
-|  [ Show archived (2) ]                         |   |  GROUPS                                        |
-|                                                |   |  ☑ Tuesday club   ☑ Family   ☐ Office          |   membership toggles
-|                                     ( + )      |   |                                                |
-+------------------------------------------------+   |  ─────────────────────────────────────         |
-| ○ Play   ● Players   ○ History   ○ Stats       |   |  [ Archive player ]                            |   or "Unarchive"
-+------------------------------------------------+   |  [ Delete ]  (only if never played)            |
-                                                     +------------------------------------------------+
-```
-
-- List: members of the active group; search, archive toggle, sort by
-  name/last played; FAB to add. Tap row = edit; archived rows greyed with
-  "archived" label. Rows with 🎮 are seated in the in-progress game.
-- Edit: name (validated unique), avatar colour picker, group memberships
-  (toggles; at least one group must remain), archive/unarchive, delete only
-  if no games (otherwise archive). Reachable from PlayerList and from
-  GroupEdit.
-- **Locked while playing**: if the person is seated in the in-progress game
-  the form opens read-only with a banner "Cannot edit while in a game - finish
-  or abandon the current game first". This keeps `PlayerSwapped` /
-  `GameStarted` payloads and the visible names consistent during a game.
-- State: `person: PersonUi`, `groups: ImmutableList<GroupMembershipUi>`,
-  `isLocked: Boolean`, `nameError`, `canDelete`.
-- Events: `NameChanged`, `ColorPicked`, `GroupToggled(groupId)`, `Save`,
-  `Archive`, `Delete`.
-- Effects: `NavigateBack`, `ShowSnackbar(msgRes)`.
-- Use cases: `ObservePersonsUseCase`, `CreatePersonUseCase`,
-  `UpdatePersonUseCase`, `ArchivePersonUseCase`, `DeletePersonUseCase`,
-  `AddGroupMemberUseCase`, `RemoveGroupMemberUseCase`,
-  `ObserveCurrentGameUseCase` (lock check).
-
-### GameList / GameDetail
-
-```
-```
-+---------------------------------------------+
-| History · Tuesday club ▾                [⚙]  |
-+---------------------------------------------+
-| IN PROGRESS · 1                               |
-|  +---------------------------------------+  |
-|  | Anna              0 : 0           Cleo |  |
-|  | Benus                          Danus   |  |
-|  | Today · 4 rounds                 ▶    |  |
-|  +---------------------------------------+  |
-|                                               |
-| FINISHED · 1                                  |
-|  +---------------------------------------+  |
-|  | 🏆 Anna         1010 : 850       Slongo |  |
-|  | Benus                         Fäbu    |  |
-|  | 12 Sept 2026 · 12 rounds                |  |
-|  +---------------------------------------+  |
-|                                               |
-| ABANDONED · 1                                 |
-|  +---------------------------------------+  |
-|  | ◌ Guest 1     50 : 50            Chris 🏆|  |
-|  | Slongo                     Gäbu         |  |
-|  | 8 Sept 2026 · 1 round                    |  |
-|  +---------------------------------------+  |
-|  …                                (scrollable) |
-+---------------------------------------------+
-| ○ Play   ○ Players   ● History   ○ Stats       |
-+---------------------------------------------+
-
-  ← swipe left: red background, threshold 50 % → "Delete this game?"
-  ← long press: same confirm dialog
-
-  card = one horizontal row, one name per line per team:
-      [ 🏆 team A ]   score   [ team B 🏆 ]
-  Every name wears its team colour, no winner is bolded. The 🏆 rides with the
-  winning team's name block (emoji glyph, same as the scoring screen) and the
-  score takes the winning team colour. Both team columns are weight(1f) and the
-  score sits between them as the only fixed-width child, so the ":" stays on the
-  card centre whatever the name or score length is. Meta line inside the card:
-  relative date · rounds, "▶ Continue" on the running game.
-```
-
-```
-+------------------------------------------------+
-| <   Game · 12 Sep 2026              [↶] [↷] [⋮] |
-+------------------------------------------------+
-|       TEAM A          │ │        TEAM B         |
-|        1010           │ │         850           |   winner bold + 🏆
-|     Anna · Ben        │ │     Cleo · Dan        |
-|  ─────────────────────┼─┼─────────────────────  |
-|  T✓      160          │1│    40                 |   same table as Scoring
-|           30          │2│   270            GT✓  |
-|  DS      200          │3│     0                 |
-|  ······· Dan → Eva ··················           |   swap = separator row
-|           60          │4│    40            T✗   |
-|  …                                             |
-+------------------------------------------------+
-|  [ Continue ]  (in progress only)              |
-+------------------------------------------------+
-```
-
-- List of the active group's games grouped by status (In progress - at most
-  one - / Finished / Abandoned), section header carries the group count. Each
-  game is a card with **one** line - team A left, score centred, team B right -
-  and a meta line below with the relative date, the round count and `▶ Continue`
-  for the running game. Every name is drawn in its team colour and nobody is
-  bolded. The winner is marked by a 🏆 next to their name block and by the score
-  taking the team colour. No delete icon: **swipe left** deletes after
-  confirmation, **long press** opens the same dialog. An abandoned game is
-  read-only: `GameAbandoned` is terminal, so neither the list nor the detail
-  screen offers Continue for it.
-  play games (`groupId == null`) instead. Guest names get a hollow
-  `OccupantDot` and are italic.
-- Detail: reuses `TeamHeader` + `RoundHistoryTable` from the scoring screen,
-  player swaps as dotted separator rows, undo/redo when in progress,
-  "Continue" button while in progress. Overflow menu: delete game, share as
-  text.
-
-### Leaderboard / PersonStatistics
-
-```
-+------------------------------------------------+   +------------------------------------------------+
-| Stats · Tuesday club ▾         [All time ▾]    |   | <   Anna                          [All time ▾] |
-+------------------------------------------------+   +------------------------------------------------+
-|  Sort: [Win rate] [Avg points] [Tichu rate]    |   |  Scope: [This group] [All groups]              |
-|                                                |   |  ┌──────────────────────────────────────────┐  |
-|  #  Player      Games  Win %  Avg pts  Tichu % |   |  │  12 games   67 % wins   ▲ 3 win streak  │  |   header card
-|  1  ● Anna       12    67 %    +58     71 %    |   |  └──────────────────────────────────────────┘  |
-|  2  ● Ben        12    67 %    +58     50 %    |   |  TICHU                                         |
-|  3  ● Cleo        9    44 %    +41     60 %    |   |  Small   ████████░░  5 / 7 made               |
-|  4  ● Dan         9    44 %    +41     25 %    |   |  Grand   ████░░░░░░  1 / 3 made               |
-|  5  ● Eva         4    25 %    +35      –      |   |  Net Tichu points          +300               |
-|  …                                             |   |  POINTS                                        |
-|                                                |   |  Avg per round  +58    Avg delta   +12        |
-|                                                |   |  Best round  +300      Worst round  -160      |
-|                                                |   |  PARTNERS                                      |
-|                                                |   |  ● Ben      10 games   70 %  ★ best           |
-|                                                |   |  ● Eva       2 games   50 %                   |
-|                                                |   |  ◌ Guests    1 game     –                     |   not ranked
-|                                                |   |  OPPONENTS                                     |
-|                                                |   |  ● Cleo      9 games   56 % won               |
-|                                                |   |  RECENT GAMES                                  |
-+------------------------------------------------+   |  🏆 1010 : 850  vs Cleo · Dan  12 Sep         |
-| ○ Play   ○ Players   ○ History   ● Stats       |   |  …                                (scrollable) |
-+------------------------------------------------+   +------------------------------------------------+
-```
-
-- Leaderboard: time range chip top right, sort chips, tap row = person detail.
-  Persons with 0 games hidden. Always scoped to the active group.
-- Person detail: scope toggle "This group / All groups"; vertically scrolling
-  cards as defined in `06-statistics.md`; phase 3 adds a win-rate-over-time
-  line chart below the header card.
+Placeholder tab: "Statistics are coming soon." (no group hint points to the
+Groups tab).
 
 ### Settings
 
-```
-+------------------------------------------------+
-| <   Settings                                   |
-+------------------------------------------------+
-|  GROUP                                         |
-|  Active group                Tuesday club  >   |   opens GroupPicker
-|  Manage groups                            >    |   list of groups -> GroupEdit
-|                                                |
-|  GAME                                          |
-|  Default target score              1000  >     |
-|  Finish on tie                       [ off ]   |
-|                                                |
-|  DISPLAY                                       |
-|  Theme                            System  >    |
-|  Keep screen on while scoring        [ on  ]   |
-|  Haptic feedback                     [ on  ]   |
-|                                                |
-|  ACCOUNT & SYNC              (phase 4)         |
-|  Sign in                                  >    |
-|  Sync                             [ off ]      |
-|  Last sync                     never           |
-|                                                |
-|  ABOUT                                         |
-|  Version 0.6.4                                  |
-|  Tichu credits                            >    |  dialog: Fata Morgana + Urs Hostettler, artwork by Res Brandenberger
-+------------------------------------------------+
-```
+Sections: **Game** (default target score), **Display** (theme), **About**
+(version, credits), and on debug builds **Debug** with demo data sets
+(Empty / Small / Full) that replace all data after confirmation. No active
+group, finish-on-tie, haptic or keep-screen settings.
 
-- Group section (active group / manage groups), theme (system/light/dark),
-  default target score, finish-on-tie, keep screen on, haptics, account & sync
-  (phase 4), about with the Tichu credits. Export/import has no entry until the
-  feature actually exists, so the screen never shows a dead button.
+### BugReport
 
-## Design system (`core:ui`)
+Form for description, optional screenshot and crash log; opens an e-mail
+intent. Bottom navigation is hidden.
 
-- `TichuTheme` with Material 3 dynamic colour on Android 12+, static fallback
-  palette; team colours `teamA`/`teamB` as `LocalTichuColors` extension.
-- Components: `TeamHeader` (name + total), `RoundHistoryTable` (two team
-  columns + narrow round column with vertical rules; used in Scoring, GameDetail
-  and the finished dialog), `RoundRow`, `TichuBadge`, `PlayerCell` (name +
-  chevron, Tichu state label, 1dp muted team outline, state-tinted background,
-  fixed 46dp row height), `TichuSheet` (centred name in the team colour, `⇄`
-  swap action, five state buttons with permanent tone backgrounds and a 2dp
-  selection border), `OccupantDot`
-  (filled for persons, hollow for guests; used in GameSetup, PlayerList and history, not in
-  the Scoring player section), `DoubleWinButton`, `RoundInputRow` (card field +
-  bonus per team), `Keypad`, `KeypadButton`, `PersonAvatar`, `EmptyState`,
-  `TichuTopAppBar`.
-- No custom startup screen. The Android 12+ system splash shows the launcher
-  icon and hands over to the app; screens that are still loading render nothing
-  and fill in when the flow delivers.
-- All components stateless with `Modifier` as first optional parameter, previews
-  for light/dark and font scale 1.3.
-- Typography: team names `titleLarge`, running totals `displayLarge` so the
-  score is readable from across a table; history and input use `bodyLarge`.
-- Accessibility: content descriptions for icon buttons, minimum 48dp touch
-  targets, keypad buttons >= 56dp height; `semantics { stateDescription }` for
-  the Tichu state of a `PlayerCell` (announced even when the cell renders no
-  text, e.g. "No call, tap to set Tichu").
+## Components (core:ui)
 
-## State handling rules
-
-- `collectAsStateWithLifecycle()` in screens.
-- Effects consumed in `LaunchedEffect(Unit) { viewModel.effects.collect { ... } }`.
-- `ImmutableList`/`ImmutableMap` in state; lambdas passed as stable references
-  (`onEvent: (ScoringUiEvent) -> Unit`).
-- Defer reads of fast-changing values (draft digits) to the smallest composable
-  possible; the keypad itself never recomposes on score changes.
-- Keep screen on during scoring via `DisposableEffect` on the window flag.
-- Strings: `stringResource(R.string....)`; plurals for "n rounds".
+- `GroupSelectorBar` + `GroupOption`: bar with measured-width dropdown.
+- `GroupedPlayerPicker`: searchable grouped candidate cards.
+- `PlayerPickerDialog`: shared dialog with optional new-entry section.
+- `TopBarActionsMenu`: ⋮ menu with Report a bug.
+- `RoundHistoryTable`: team header, round/swap rows, optional running totals.
+- `Keypad`: 3x4 keypad with optional `trailingAction` slot.
+- `EmptyState`, `TichuBadge`, `TeamColumnDivider`.

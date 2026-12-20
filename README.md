@@ -9,21 +9,22 @@ point input, Tichu and double-win buttons, player swaps, and undo/redo.
 
 - Create a **group** such as "Family" or "Tuesday club" and add people to it.
 - A person may appear in more than one group.
-- Use **Just play** without creating a group or registering people.
-  The app starts with fixed `Player 1` to `Player 4` guest names. Guests can be
-  removed again, but their names cannot be edited and are never saved as persons.
-- Create two teams of two players.
-- Use a **guest player** in any group game. A guest is not registered and has
-  no statistics, while the registered players still receive their statistics.
-  Guests can be removed from a slot, but their names are not editable.
+- Create two teams of two players; the game's group is assigned automatically
+  from the selected players (majority of memberships, active group breaks
+  ties).
+- Use a **guest player** in any slot. A guest is not registered, has no
+  statistics, and can be renamed in the setup.
 - Clear all players in the game setup at any time, even when no slots are filled.
 - Enter a round with the numeric keypad. Entering `60` for Team A automatically
-  proposes `40` for Team B.
+  proposes `40` for Team B. The keypad and Tichu entry can be collapsed.
 - Enter Small Tichu / Grand Tichu as made or lost at the end of the round.
 - Record a double win.
-- Swap a player between rounds.
+- Swap a player between rounds (guest or any registered person).
 - Undo and redo entries, including after closing and reopening the app.
-- View finished, abandoned, and current games in History.
+- View finished games in History; abandoned games can be toggled via the ⋮
+  menu.
+- Switch the active group from the Groups and History tabs. Archived groups
+  stay reachable from the group dropdown.
 
 Statistics, backup/import, and online synchronisation are planned for a later
 version. The Statistics tab is currently only a placeholder.
@@ -32,13 +33,12 @@ version. The Statistics tab is currently only a placeholder.
 
 | Screen | What it is for |
 | --- | --- |
-| Group picker | Select the circle of people playing today, create a group, or choose **Just play**. |
 | Play | Shows the only currently running game, if there is one. |
-| Players | Add, edit, archive, and organise registered people in groups. |
-| New game | Put four registered people or guests into the two teams. |
-| Scoring | Enter points, Tichu results, double wins, and player changes. |
-| History | Look at older games and continue an abandoned/current one. |
-| Settings | Change point target, display behaviour, and the active group. |
+| Groups | Switch/edit/create groups, add people (new or existing), edit players, show archived players. |
+| New game | Put four registered people or guests into the two teams; shows the auto-assigned group. |
+| Scoring | Enter points, Tichu results, double wins, swap players, and collapse the input area. |
+| History | Finished games; abandoned games via ⋮; detail with running totals toggle. |
+| Settings | Default target score, theme, credits; debug builds also have demo data sets. |
 
 ## Install On A Phone
 
@@ -105,7 +105,10 @@ Run all commands from the project root in PowerShell.
 | `.\gradlew.bat detekt` | Look for common Kotlin code problems. |
 | `.\gradlew.bat check` | Run the usual automated checks together. |
 
-`gradlew.bat` is only the Windows variant. On macOS or Linux, use `./gradlew`
+`gradlew.bat` is only the Windows variant. On macOS or Linux, use `bash gradlew`
+or `./gradlew` (needs JDK 21 and an Android SDK with platform 35; point
+`local.properties` at the SDK). On Linux set `JAVA_HOME` to the JDK 21 install,
+for example `JAVA_HOME=$HOME/.jdks/jbr-21.0.13.1 bash gradlew assembleDebug`.
 
 ## Folder Overview
 

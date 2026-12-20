@@ -15,6 +15,7 @@ numbered, never deleted; superseded decisions get status `Superseded by ADR-xxxx
 | 0008 | Guest players and quick play mode                                 | Superseded by ADR-0010 (quick play part) |
 | 0009 | Tichu entry via popup, seat-free player cell                      | Accepted |
 | 0010 | Remove quick play and redesign game setup                         | Accepted |
+| 0011 | Game end without finish-on-tie draw                               | Accepted |
 
 Template:
 

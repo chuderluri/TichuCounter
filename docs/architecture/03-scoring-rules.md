@@ -58,10 +58,18 @@ Negative running scores are allowed.
 
 ## Game end
 
-- After each round: if `scoreA >= targetScore || scoreB >= targetScore`:
-  - if `scoreA != scoreB` -> winner = higher score, status `FINISHED`.
-  - if tied and `finishOnTie == false` -> continue playing (standard).
-  - if tied and `finishOnTie == true` -> `FINISHED` with `winner = null` (draw).
+- After each round:
+  - if neither team has reached `targetScore` -> continue playing.
+  - if only one team has reached `targetScore` -> that team wins, status
+    `FINISHED`.
+  - if both teams have reached `targetScore`:
+    - different scores -> the higher score wins immediately;
+    - equal scores -> continue playing. The next round decides by its round
+      result (starting from equal totals, the higher round total also has the
+      higher overall total); if that round is tied again, another round is
+      played until the tie is broken.
+- There is no draw and no `finishOnTie` option; every finished game has a
+  winner.
 - A finished game rejects further `RoundScored`/`PlayerSwapped`
   events (`GameAlreadyFinished`). Undoing the final round reopens the game
   automatically because status is derived.
@@ -81,7 +89,7 @@ Negative running scores are allowed.
 | 9 | A 63                                                         | error: CardPointsNotMultipleOfStep |
 | 10| Double win A, B2 Grand success                               | error: TichuSuccessOnLosingTeamInDoubleWin |
 | 11| Scores 950/900, round A +60                                  | 1010 -> A wins |
-| 12| Scores 950/950, round A 50 / B 50                            | 1000/1000 -> continues (default rules) |
+| 12| Scores 950/950, round A 50 / B 50                            | 1000/1000 -> continues; next round decides |
 
 ## Validation result type
 

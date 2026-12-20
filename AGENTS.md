@@ -27,8 +27,10 @@ Tichu. Key features:
 - Per-player statistics (games, wins, Tichu rate, avg points, partners, ...).
 - Later: players and statistics loaded from / synced with a remote backend.
 
-Current project state: **architecture phase - no application code yet.**
-The documents in `docs/architecture/` are the source of truth for design.
+Current project state: **local MVP implemented** (groups, players, setup,
+scoring, history, settings, debug demo data); statistics and sync are still
+open phases. The documents in `docs/architecture/` are the source of truth for
+design.
 
 ## Language conventions
 
@@ -190,10 +192,10 @@ affected module tests before declaring a task done.
 
 ## Environment notes
 
-- Development machine currently has **no JDK, Android SDK or Node.js**
-  installed. `adb` exists at `C:\Users\christophe.buerki\Documents\adb-fastboot\adb.exe`.
-  Before the first build, JDK 17+ and the Android SDK (cmdline-tools or
-  Android Studio) must be installed; document the steps in README when done.
+- Development machine (Linux): JDK 21 at `~/.jdks/jbr-21.0.13.1` (not on
+  PATH), Android SDK at `~/Android/Sdk` (configured via `local.properties`).
+  Build with `JAVA_HOME=$HOME/.jdks/jbr-21.0.13.1 bash gradlew ...` because
+  `gradlew` has no executable bit in this checkout. No Node.js needed.
 - Do not commit `local.properties`, keystores or secrets.
 
 ## Agent workflow

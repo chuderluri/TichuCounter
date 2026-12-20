@@ -24,9 +24,11 @@ member of several groups. The user selects an **active group** at first start;
 it is remembered and can be switched from Home or Settings. All lists
 (persons, history, statistics) are scoped to the active group.
 
-**Quick play**: the user may also play without any group (`activeGroupId ==
-null`). Such games have `groupId == null`, all four seats are guests (see
-below) and nothing is recorded for statistics.
+**Quick play** was removed in ADR-0010. Every new game belongs to a group; the
+group is resolved automatically from the selected registered players (majority
+of memberships, ties prefer the active group, then alphabetical order; all
+guests fall back to the active group). `groupId == null` only remains for
+reading legacy data.
 
 ```kotlin
 data class Group(
@@ -120,7 +122,6 @@ data class RuleSet(
     val smallTichuValue: Int = 100,
     val grandTichuValue: Int = 200,
     val doubleWinValue: Int = 200,
-    val finishOnTie: Boolean = false, // false = keep playing when both teams >= target and tied
 )
 ```
 
@@ -309,8 +310,8 @@ See `06-statistics.md` for exact definitions.
 
 | Invariant                                                         | Enforced in                        |
 | ----------------------------------------------------------------- | ---------------------------------- |
-| 4 seats; no registered person twice; registered persons are members of the game's group (guests exempt) | `LineUp.init`, `StartGameUseCase`, `SwapPlayerUseCase` |
-| Quick play game (`groupId == null`) has guests only                | `StartGameUseCase`, `SwapPlayerUseCase` |
+| 4 seats; no registered person twice; mixed-group line-ups allowed | `LineUp.init`, `StartGameUseCase`, `SwapPlayerUseCase` |
+| `groupId == null` only remains for legacy all-guest games         | `StartGameUseCase` |
 | Persons seated in the `IN_PROGRESS` game cannot be edited, archived or removed from their group | `UpdatePersonUseCase`, `ArchivePersonUseCase`, `RemoveGroupMemberUseCase` (`PersonInActiveGame` error) |
 | At most one `IN_PROGRESS` game per device                         | `StartGameUseCase`, `GameRepositoryImpl` transaction |
 | Group name unique among active groups                             | `CreateGroupUseCase`, Room unique index |

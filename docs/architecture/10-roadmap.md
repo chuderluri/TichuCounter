@@ -40,9 +40,9 @@ for later phases:
 - [x] `feature:game`: home (single current game, abandon confirmation), setup, swap dialog
 - [x] `feature:scoring`: scoring screen, keypad, Tichu buttons, double win, undo/redo, finish dialog
 - [x] `feature:history`: list + detail
-- [x] `feature:settings`: local settings
+- [x] `feature:settings`: local settings, debug demo data sets (debug builds)
 - [x] `app`: Hilt wiring, NavHost, bottom navigation
-- [ ] Compose previews and ViewModel/DAO/instrumented tests
+- [~] Compose previews added for the main screens; ViewModel/DAO/instrumented tests still open
 - [ ] E2E test 1 and 3 from 09
 - [ ] Internal release (APK) for table testing
 
@@ -51,7 +51,7 @@ for later phases:
 - [ ] `StatisticsCalculator` + `StatisticsRepositoryImpl` over `round_facts`
 - [ ] `feature:statistics`: leaderboard, person detail, head-to-head
 - [ ] Time range filters, charts (Canvas)
-- [ ] `feature:settings`: rules defaults, theme, haptics, keep screen on
+- [x] `feature:settings`: target score default, theme, debug demo data
 - [ ] Export/import JSON backup
 - [ ] Accessibility pass, large font, landscape layout for scoring
 - [ ] Performance pass with compose performance skills; baseline profile

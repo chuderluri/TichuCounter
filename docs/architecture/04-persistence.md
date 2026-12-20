@@ -57,7 +57,7 @@ Index: `(person_id)`.
 | Column        | Type    | Notes                                              |
 | ------------- | ------- | -------------------------------------------------- |
 | `id`          | TEXT PK | UUID                                               |
-| `group_id`    | TEXT    | nullable FK -> groups.id ON DELETE RESTRICT; NULL = quick play game |
+| `group_id`    | TEXT    | nullable FK -> groups.id ON DELETE RESTRICT; NULL = legacy all-guest game |
 | `status`      | TEXT    | `IN_PROGRESS`, `FINISHED`, `ABANDONED` (denormalised, updated in same transaction as events) |
 | `score_a`     | INTEGER | denormalised running score for lists               |
 | `score_b`     | INTEGER |                                                    |
@@ -107,7 +107,7 @@ person X" for history and statistics without deserialising payloads. Only
 Written in the same transaction as a `RoundScored` event and deleted/re-created
 when that event is undone/redone. One row per **registered seat** per round -
 seats occupied by a guest produce no row, so a round with two registered
-players and two guests yields two rows. Quick play games (all guests) produce
+players and two guests yields two rows. Legacy all-guest games (`group_id` NULL) produce
 no rows at all. This is a projection, not a source of truth; it can be rebuilt
 from `game_events` at any time (`RebuildProjectionsUseCase`, also run after
 migrations and sync).
@@ -201,15 +201,15 @@ fields requires a Room migration that rewrites payloads.
 | ----------------------- | ------- | -------------- |
 | `theme_mode`            | String  | `SYSTEM`       |
 | `default_target_score`  | Int     | 1000           |
-| `finish_on_tie`         | Boolean | false          |
-| `keep_screen_on`        | Boolean | true           |
-| `haptic_feedback`       | Boolean | true           |
-| `onboarding_done`       | Boolean | false (false = show first-start group picker) |
+| `onboarding_done`       | Boolean | false          |
 | `active_group_id`       | String? | active group for top-level screens |
 | `sync_enabled`          | Boolean | false (phase 4)|
 | `last_sync_at`          | Long?   | null (phase 4) |
 
 Exposed as `Flow<UserPreferences>` through `PreferencesRepository`.
+
+Removed keys (`finish_on_tie`, `keep_screen_on`, `haptic_feedback`) are ignored
+if still present in existing DataStore files.
 
 ## Backup / export (phase 3)
 
