@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -24,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +61,7 @@ import ch.tichu.counter.core.model.PersonId
 import ch.tichu.counter.core.model.Seat
 import ch.tichu.counter.core.model.SeatOccupant
 import ch.tichu.counter.core.model.Team
+import ch.tichu.counter.core.ui.component.GroupOption
 import ch.tichu.counter.core.ui.component.GroupPlayersUi
 import ch.tichu.counter.core.ui.component.GroupedPlayerPicker
 import ch.tichu.counter.core.ui.component.MemberCandidateUi
@@ -130,6 +134,36 @@ fun GameSetupContent(
             onQueryChanged = { onEvent(GameSetupUiEvent.QueryChanged(it)) },
             onPersonPicked = { onEvent(GameSetupUiEvent.PersonPicked(it)) },
             modifier = Modifier.weight(1f),
+            headerTitle = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.feature_game_select_player_from),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    GroupDropdown(state, onEvent)
+                }
+            },
+        )
+        FilterChip(
+            selected = state.showAllPlayers,
+            onClick = { onEvent(GameSetupUiEvent.ShowAllPlayersToggled) },
+            label = { Text(stringResource(R.string.feature_game_show_all_players)) },
+            leadingIcon = if (state.showAllPlayers) {
+                {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            } else {
+                null
+            },
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(bottom = 4.dp),
         )
         BottomBar(state, onEvent)
     }
@@ -274,12 +308,12 @@ private fun SlotCard(
         Row(
             Modifier
                 .padding(start = 12.dp, end = 2.dp)
-                .height(48.dp),
+                .height(54.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 slot.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 fontStyle = if (isGuest) FontStyle.Italic else FontStyle.Normal,
                 color = if (slot is SlotUi.Guest) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
@@ -312,14 +346,6 @@ private fun SlotCard(
 private fun BottomBar(state: GameSetupUiState, onEvent: (GameSetupUiEvent) -> Unit) {
     Column {
         HorizontalDivider()
-        state.resolvedGroupName?.let { name ->
-            Text(
-                stringResource(R.string.feature_game_in_group, name),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
         Row(
             Modifier
                 .fillMaxWidth()
@@ -339,6 +365,47 @@ private fun BottomBar(state: GameSetupUiState, onEvent: (GameSetupUiEvent) -> Un
                     .height(52.dp),
             ) {
                 Text(stringResource(R.string.feature_game_start_game).uppercase(), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupDropdown(state: GameSetupUiState, onEvent: (GameSetupUiEvent) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { expanded = true },
+            enabled = state.groupOptions.isNotEmpty(),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+        ) {
+            Text(
+                state.groupName ?: stringResource(R.string.feature_game_no_group),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            state.groupOptions.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.name) },
+                    trailingIcon = if (option.id == state.groupId) {
+                        {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onEvent(GameSetupUiEvent.GroupSelected(option.id))
+                    },
+                )
             }
         }
     }
@@ -435,7 +502,11 @@ private fun GameSetupContentPreview() {
     TichuTheme {
         GameSetupContent(
             state = GameSetupUiState(
-                resolvedGroupName = "Tuesday Club",
+                groupId = GroupId("club"),
+                groupName = "Tuesday Club",
+                groupOptions = persistentListOf(
+                    GroupOption(id = GroupId("club"), name = "Tuesday Club", isActive = true),
+                ),
                 groups = persistentListOf(
                     GroupPlayersUi(
                         id = GroupId("club"),

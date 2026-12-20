@@ -1,6 +1,7 @@
 package ch.tichu.counter.core.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -61,6 +62,7 @@ fun GroupedPlayerPicker(
     onPersonPicked: (PersonId) -> Unit,
     modifier: Modifier = Modifier,
     showHeader: Boolean = true,
+    headerTitle: (@Composable () -> Unit)? = null,
     searchExpanded: Boolean? = null,
 ) {
     var internalSearchExpanded by rememberSaveable { mutableStateOf(false) }
@@ -83,12 +85,16 @@ fun GroupedPlayerPicker(
                     .padding(start = 16.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    stringResource(R.string.core_ui_select_player),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
+                if (headerTitle != null) {
+                    Box(Modifier.weight(1f)) { headerTitle() }
+                } else {
+                    Text(
+                        stringResource(R.string.core_ui_select_player),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 IconButton(
                     onClick = {
                         if (internalSearchExpanded) {
@@ -157,7 +163,8 @@ fun GroupedPlayerPicker(
 @Composable
 private fun PlayerButtons(group: GroupPlayersUi, onPersonPicked: (PersonId) -> Unit) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         group.players.forEach { member ->
@@ -166,7 +173,12 @@ private fun PlayerButtons(group: GroupPlayersUi, onPersonPicked: (PersonId) -> U
                 enabled = !member.isSeated,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             ) {
-                Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    member.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

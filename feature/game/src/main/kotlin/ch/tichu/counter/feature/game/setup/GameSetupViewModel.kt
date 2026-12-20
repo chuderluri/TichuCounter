@@ -6,17 +6,18 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import ch.tichu.counter.core.common.Result
 import ch.tichu.counter.core.domain.usecase.game.StartGameUseCase
-import ch.tichu.counter.core.domain.usecase.game.resolveGameGroupId
 import ch.tichu.counter.core.domain.usecase.group.ObserveActiveGroupUseCase
 import ch.tichu.counter.core.domain.usecase.group.ObserveGroupsUseCase
 import ch.tichu.counter.core.domain.usecase.person.ObserveAllGroupMembersUseCase
 import ch.tichu.counter.core.domain.usecase.person.ObserveAllPersonsUseCase
 import ch.tichu.counter.core.domain.usecase.preferences.ObservePreferencesUseCase
+import ch.tichu.counter.core.model.GroupId
 import ch.tichu.counter.core.model.LineUp
 import ch.tichu.counter.core.model.RuleSet
 import ch.tichu.counter.core.model.Seat
 import ch.tichu.counter.core.model.SeatOccupant
 import ch.tichu.counter.core.model.Team
+import ch.tichu.counter.core.ui.component.GroupOption
 import ch.tichu.counter.core.ui.component.GroupPlayersUi
 import ch.tichu.counter.core.ui.component.MemberCandidateUi
 import ch.tichu.counter.core.ui.navigation.GameSetupRoute
@@ -50,6 +51,8 @@ class GameSetupViewModel @Inject constructor(
     private data class Draft(
         val slots: Map<Seat, SeatOccupant?> = Seat.entries.associateWith { null },
         val selectedSeat: Seat? = Seat.A1,
+        val groupId: GroupId? = null,
+        val showAllPlayers: Boolean = false,
         val query: String = "",
         val targetScore: Int? = null,
         val teamNameA: String = "",
@@ -79,25 +82,34 @@ class GameSetupViewModel @Inject constructor(
     ) { (groups, activeGroupId), groupMembers, persons, prefs, draft ->
         val personsById = persons.associateBy { it.id }
         val seated = draft.slots.values.mapNotNull { it?.personIdOrNull }.toSet()
-        val resolvedGroupId = resolveGameGroupId(seated, groups, groupMembers, activeGroupId)
         val orderedGroups = groups
             .map { it.group }
             .sortedWith(compareBy({ it.id != activeGroupId }, { it.name.lowercase() }))
+        val selectedGroupId = draft.groupId?.takeIf { id -> orderedGroups.any { it.id == id } }
+            ?: activeGroupId?.takeIf { id -> orderedGroups.any { it.id == id } }
+            ?: orderedGroups.firstOrNull()?.id
+        val selectedGroup = orderedGroups.firstOrNull { it.id == selectedGroupId }
         GameSetupUiState(
-            resolvedGroupId = resolvedGroupId,
-            resolvedGroupName = groups.firstOrNull { it.group.id == resolvedGroupId }?.group?.name,
-            groups = orderedGroups.map { group ->
-                GroupPlayersUi(
-                    id = group.id,
-                    name = group.name,
-                    players = groupMembers[group.id]
-                        .orEmpty()
-                        .filter { draft.query.isBlank() || it.name.contains(draft.query, ignoreCase = true) }
-                        .sortedBy { it.name.lowercase() }
-                        .map { MemberCandidateUi(it.id, it.name, it.id in seated) }
-                        .toImmutableList(),
-                )
+            groupId = selectedGroupId,
+            groupName = selectedGroup?.name,
+            groupOptions = orderedGroups.map { group ->
+                GroupOption(id = group.id, name = group.name, isActive = group.id == activeGroupId)
             }.toImmutableList(),
+            showAllPlayers = draft.showAllPlayers,
+            groups = (if (draft.showAllPlayers) orderedGroups else listOfNotNull(selectedGroup))
+                .map { group ->
+                    GroupPlayersUi(
+                        id = group.id,
+                        name = group.name,
+                        players = groupMembers[group.id]
+                            .orEmpty()
+                            .filter { draft.query.isBlank() || it.name.contains(draft.query, ignoreCase = true) }
+                            .sortedBy { it.name.lowercase() }
+                            .map { MemberCandidateUi(it.id, it.name, it.id in seated) }
+                            .toImmutableList(),
+                    )
+                }
+                .toImmutableList(),
             slots = Seat.entries.associateWith { seat ->
                 when (val occupant = draft.slots[seat]) {
                     null -> SlotUi.Guest(SeatOccupant.defaultGuestName(seat), isAuto = true)
@@ -143,6 +155,18 @@ class GameSetupViewModel @Inject constructor(
                 }
             }
             is GameSetupUiEvent.TargetScoreChanged -> draft.update { it.copy(targetScore = event.score) }
+            is GameSetupUiEvent.GroupSelected -> if (event.groupId != state.value.groupId) {
+                draft.update {
+                    it.copy(
+                        groupId = event.groupId,
+                        showAllPlayers = false,
+                        slots = Seat.entries.associateWith { null },
+                        selectedSeat = Seat.A1,
+                        query = "",
+                    )
+                }
+            }
+            GameSetupUiEvent.ShowAllPlayersToggled -> draft.update { it.copy(showAllPlayers = !it.showAllPlayers) }
             GameSetupUiEvent.StartGame -> start()
         }
     }
@@ -165,7 +189,7 @@ class GameSetupViewModel @Inject constructor(
     private fun start() {
         val current = draft.value
         if (current.isStarting) return
-        val groupId = state.value.resolvedGroupId
+        val groupId = state.value.groupId
         val occupants = Seat.entries.associateWith { seat ->
             current.slots[seat] ?: SeatOccupant.Guest(SeatOccupant.defaultGuestName(seat))
         }

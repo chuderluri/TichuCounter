@@ -6,6 +6,7 @@ import ch.tichu.counter.core.model.GroupId
 import ch.tichu.counter.core.model.PersonId
 import ch.tichu.counter.core.model.Seat
 import ch.tichu.counter.core.model.Team
+import ch.tichu.counter.core.ui.component.GroupOption
 import ch.tichu.counter.core.ui.component.GroupPlayersUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -25,8 +26,10 @@ sealed interface SlotUi {
 
 @Immutable
 data class GameSetupUiState(
-    val resolvedGroupId: GroupId? = null,
-    val resolvedGroupName: String? = null,
+    val groupId: GroupId? = null,
+    val groupName: String? = null,
+    val groupOptions: ImmutableList<GroupOption> = persistentListOf(),
+    val showAllPlayers: Boolean = false,
     val groups: ImmutableList<GroupPlayersUi> = persistentListOf(),
     val slots: ImmutableMap<Seat, SlotUi> = persistentMapOf(),
     val selectedSeat: Seat? = Seat.A1,
@@ -55,6 +58,10 @@ sealed interface GameSetupUiEvent {
     data class TeamNameChanged(val team: Team, val name: String) : GameSetupUiEvent
 
     data class TargetScoreChanged(val score: Int) : GameSetupUiEvent
+
+    data class GroupSelected(val groupId: GroupId) : GameSetupUiEvent
+
+    data object ShowAllPlayersToggled : GameSetupUiEvent
 
     data object StartGame : GameSetupUiEvent
 }

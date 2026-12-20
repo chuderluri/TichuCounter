@@ -24,11 +24,10 @@ member of several groups. The user selects an **active group** at first start;
 it is remembered and can be switched from Home or Settings. All lists
 (persons, history, statistics) are scoped to the active group.
 
-**Quick play** was removed in ADR-0010. Every new game belongs to a group; the
-group is resolved automatically from the selected registered players (majority
-of memberships, ties prefer the active group, then alphabetical order; all
-guests fall back to the active group). `groupId == null` only remains for
-reading legacy data.
+**Quick play** was removed in ADR-0010. In New game the user picks the game's
+group explicitly (default: the active group); the player picker shows only that
+group's members. `groupId == null` only remains for guest-only games without
+any group and for reading legacy data.
 
 ```kotlin
 data class Group(

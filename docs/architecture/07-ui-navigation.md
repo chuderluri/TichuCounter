@@ -39,11 +39,11 @@ selected to reach `GroupEdit` and unarchive them. The Groups bar has a separate
 edit button next to it. Play has no group selector; the running game card shows
 its own group.
 
-**Game group resolution** (`resolveGameGroupId`, core:domain): Setup
-automatically assigns the game's group from the selected registered players:
-majority of memberships wins; ties prefer the active group, then alphabetical
-order; all guests fall back to the active group (or the first group). The
-resolved group is shown as `Group · <name>` in the Setup footer.
+**Game group**: Setup has an explicit group dropdown in the player-picker
+header (default: the active group, then the first group). The player picker
+lists only that group's members; changing the group clears the filled seats.
+The `Show all groups` chip expands the picker to all groups so non-members can
+join the game without changing its group.
 
 **Guest players**: any seat can be filled with a guest; guests are italic and
 have no dots or statistics.
@@ -147,9 +147,10 @@ when the player never played). Seated players in the running game are locked
 |    TEAM A ✎        |        TEAM B ✎             |
 |  [Anna        ✎×]  |  [Guest 3           ✎×]     |
 |  [Guest 2        ×]|  [Ben               ✎×]     |
-| GroupedPlayerPicker (groups; search icon;          |
-| seated candidates disabled)                        |
-| Group · Tuesday Club                               |
+| Select player from [ Tuesday Club ▾ ]       🔍     |
+| GroupedPlayerPicker (selected group; seated        |
+| candidates disabled)                               |
+|            [ Show all groups ]                     |
 | Target score                     [ 1000 ▾ ]       |
 | [ START GAME ]                                     |
 +--------------------------------------------------+
@@ -157,8 +158,7 @@ when the player never played). Seated players in the running game are locked
 
 - Slots default to auto-guests; picking a person fills the selected/next seat;
   team names and guest names editable via dialogs.
-- Bottom bar shows resolved group, target score (default from preferences) and
-  Start.
+- Bottom bar shows target score (default from preferences) and Start.
 
 ### Scoring
 

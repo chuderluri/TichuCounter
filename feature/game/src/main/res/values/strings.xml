@@ -10,6 +10,10 @@
     <string name="feature_game_start_new_game">Start a new game</string>
     <string name="feature_game_no_game">No game in progress</string>
     <string name="feature_game_in_group">Group · %1$s</string>
+    <string name="feature_game_group">Group</string>
+    <string name="feature_game_no_group">No group</string>
+    <string name="feature_game_select_player_from">Select player from</string>
+    <string name="feature_game_show_all_players">Show all groups</string>
     <string name="feature_game_abandon_title">Abandon current game?</string>
     <string name="feature_game_abandon_confirm">Abandon &amp; new</string>
     <string name="feature_game_cancel">Cancel</string>
