@@ -8,6 +8,8 @@ import ch.tichu.counter.core.domain.repository.GameRepository
 import ch.tichu.counter.core.domain.repository.GroupRepository
 import ch.tichu.counter.core.domain.repository.PersonRepository
 import ch.tichu.counter.core.domain.repository.PreferencesRepository
+import ch.tichu.counter.core.domain.scoring.FinishResult
+import ch.tichu.counter.core.domain.scoring.ScoringEngine
 import ch.tichu.counter.core.model.AvatarColor
 import ch.tichu.counter.core.model.GameEventPayload
 import ch.tichu.counter.core.model.GameId
@@ -15,6 +17,7 @@ import ch.tichu.counter.core.model.Group
 import ch.tichu.counter.core.model.GroupId
 import ch.tichu.counter.core.model.LineUp
 import ch.tichu.counter.core.model.Person
+import ch.tichu.counter.core.model.RoundInput
 import ch.tichu.counter.core.model.RoundOutcome
 import ch.tichu.counter.core.model.RuleSet
 import ch.tichu.counter.core.model.Seat
@@ -25,10 +28,26 @@ import ch.tichu.counter.core.model.TichuType
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.random.Random
 
 private data class DemoRound(
     val outcome: RoundOutcome,
     val calls: List<TichuCall> = emptyList(),
+)
+
+private val XXL_GROUP_NAMES = listOf("Tuesday Club", "Family", "Office", "Stammtisch", "Uni", "Hiking")
+private val XXL_PERSON_NAMES = listOf(
+    "Anna", "Ben", "Cleo", "Dan", "Eva", "Fritz", "Gina", "Hugo", "Ines", "Jonas",
+    "Klara", "Leo", "Mia", "Noah", "Olivia", "Paul", "Quinn", "Rosa", "Sven", "Tina",
+    "Udo", "Vera", "Willi", "Xenia", "Yara", "Zoe", "Anton", "Bea", "Carl", "Dora",
+    "Emil", "Frida", "Gustav", "Hanna", "Igor", "Jana", "Kurt", "Lena", "Max", "Nina",
+)
+private val XXL_TEAM_NAMES = listOf(
+    "Sparrows" to "Falcons",
+    "Ravens" to "Wolves",
+    "Tigers" to "Bears",
+    "Eagles" to "Sharks",
+    "Lions" to "Foxes",
 )
 
 @Singleton
@@ -39,6 +58,7 @@ class DemoDataRepositoryImpl @Inject constructor(
     private val gameRepository: GameRepository,
     private val preferences: PreferencesRepository,
     private val dispatcherProvider: DispatcherProvider,
+    private val scoringEngine: ScoringEngine,
 ) : DemoDataRepository {
 
     override suspend fun load(dataSet: DemoDataSet) {
@@ -48,6 +68,7 @@ class DemoDataRepositoryImpl @Inject constructor(
             DemoDataSet.EMPTY -> Unit
             DemoDataSet.SMALL -> seedSmall()
             DemoDataSet.FULL -> seedFull()
+            DemoDataSet.XXL -> seedXxl()
         }
     }
 
@@ -91,12 +112,148 @@ class DemoDataRepositoryImpl @Inject constructor(
         preferences.setActiveGroup(club.id)
     }
 
+    private suspend fun seedXxl() {
+        val random = Random(20261220)
+        val groups = XXL_GROUP_NAMES.map { createGroup(it) }
+        val membersByGroup: MutableMap<GroupId, MutableList<Person>> = groups.associate { it.id to mutableListOf<Person>() }.toMutableMap()
+        val persons = XXL_PERSON_NAMES.mapIndexed { index, name ->
+            val group = groups[index % groups.size]
+            val person = createPerson(name, index, group.id)
+            membersByGroup.getValue(group.id).add(person)
+            person
+        }
+        val addMember: suspend (Int, Person) -> Unit = { groupIndex, person ->
+            val group = groups[groupIndex]
+            val members = membersByGroup.getValue(group.id)
+            if (members.none { it.id == person.id }) {
+                groupRepository.addMember(group.id, person.id).getOrNull() ?: error("Could not add demo member")
+                members.add(person)
+            }
+        }
+        persons.forEachIndexed { index, person ->
+            val home = index % groups.size
+            if (index % 2 == 0) addMember((home + 1) % groups.size, person)
+            if (index % 5 == 0) addMember((home + 2) % groups.size, person)
+            if (index < 12) addMember(0, person)
+        }
+        val gamesPerGroup = listOf(16, 12, 8, 8, 8, 8)
+        groups.forEachIndexed { groupIndex, group ->
+            val pool = membersByGroup.getValue(group.id)
+            repeat(gamesPerGroup[groupIndex]) { gameIndex ->
+                val names = if (random.nextFloat() < 0.35f) {
+                    XXL_TEAM_NAMES[random.nextInt(XXL_TEAM_NAMES.size)]
+                } else {
+                    "" to ""
+                }
+                playGeneratedGame(group.id, pool, random, names.first, names.second)
+                if (gameIndex in 0..1) {
+                    val picked = pool.shuffled(random).take(4)
+                    playAbandoned(group.id, picked[0], picked[1], picked[2], picked[3])
+                }
+            }
+        }
+        val inProgressPool = membersByGroup.getValue(groups.first().id).shuffled(random).take(5)
+        playInProgress(
+            groups.first().id,
+            inProgressPool[0],
+            inProgressPool[1],
+            inProgressPool[2],
+            inProgressPool[3],
+            inProgressPool[4],
+        )
+        preferences.setActiveGroup(groups.first().id)
+    }
+
+    private suspend fun playGeneratedGame(
+        groupId: GroupId,
+        pool: List<Person>,
+        random: Random,
+        teamNameA: String,
+        teamNameB: String,
+    ) {
+        val rules = RuleSet.DEFAULT
+        val picked = pool.shuffled(random).take(4)
+        val seats = Seat.entries.associateWithTo(mutableMapOf()) { seat ->
+            SeatOccupant.Registered(picked[seat.ordinal].id) as SeatOccupant
+        }
+        if (random.nextFloat() < 0.15f) {
+            seats[Seat.B2] = SeatOccupant.Guest("Guest ${random.nextInt(1, 10)}")
+        }
+        var lineUp = LineUp(seats.toMap(), teamNameA, teamNameB)
+        val gameId = startGame(groupId, lineUp, rules)
+        var scoreA = 0
+        var scoreB = 0
+        var roundNumber = 1
+        var swapped = false
+        while (roundNumber <= 100) {
+            if (!swapped && roundNumber >= 3 && random.nextFloat() < 0.3f) {
+                val previous = seats.getValue(Seat.A2)
+                val seatedIds = seats.values.mapNotNull { it.personIdOrNull }.toSet()
+                val replacement = pool.firstOrNull { it.id !in seatedIds }
+                if (replacement != null) {
+                    val next = SeatOccupant.Registered(replacement.id)
+                    val result = gameRepository.appendEvent(
+                        gameId,
+                        GameEventPayload.PlayerSwapped(Seat.A2, previous, next),
+                    )
+                    check(result.isSuccess) { "Could not record demo swap" }
+                    seats[Seat.A2] = next
+                    lineUp = LineUp(seats.toMap(), teamNameA, teamNameB)
+                    swapped = true
+                }
+            }
+            val round = randomRound(random)
+            val input = RoundInput(round.outcome, round.calls)
+            val result = gameRepository.appendEvent(gameId, GameEventPayload.RoundScored(round.outcome, round.calls))
+            check(result.isSuccess) { "Could not record demo round" }
+            val scored = scoringEngine.score(roundNumber, lineUp, input, scoreA, scoreB, rules)
+            scoreA = scored.runningScoreA
+            scoreB = scored.runningScoreB
+            if (scoringEngine.winner(scoreA, scoreB, rules) is FinishResult.Finished) return
+            roundNumber++
+        }
+        error("Demo game did not finish")
+    }
+
+    private fun randomRound(random: Random): DemoRound {
+        val calls = mutableListOf<TichuCall>()
+        val outcome = if (random.nextFloat() < 0.08f) {
+            val winner = if (random.nextBoolean()) Team.A else Team.B
+            val winnerSeats = Seat.forTeam(winner)
+            if (random.nextFloat() < 0.35f) {
+                val seat = winnerSeats[random.nextInt(winnerSeats.size)]
+                calls += TichuCall(seat, randomCallType(random), success = random.nextFloat() < 0.7f)
+            }
+            if (random.nextFloat() < 0.15f) {
+                val loser = if (winner == Team.A) Team.B else Team.A
+                val loserSeats = Seat.forTeam(loser)
+                calls += TichuCall(loserSeats[random.nextInt(loserSeats.size)], TichuType.SMALL, success = false)
+            }
+            RoundOutcome.DoubleWin(winner)
+        } else {
+            val a = random.nextInt(-5, 26) * 5
+            if (random.nextFloat() < 0.4f) {
+                val firstSeat = Seat.entries[random.nextInt(Seat.entries.size)]
+                calls += TichuCall(firstSeat, randomCallType(random), success = random.nextFloat() < 0.65f)
+                if (random.nextFloat() < 0.15f) {
+                    val otherSeats = Seat.entries.filter { it != firstSeat }
+                    val secondSeat = otherSeats[random.nextInt(otherSeats.size)]
+                    calls += TichuCall(secondSeat, randomCallType(random), success = false)
+                }
+            }
+            RoundOutcome.CardPoints(a, 100 - a)
+        }
+        return DemoRound(outcome, calls)
+    }
+
+    private fun randomCallType(random: Random): TichuType = if (random.nextFloat() < 0.75f) TichuType.SMALL else TichuType.GRAND
+
     private suspend fun createGroup(name: String): Group = groupRepository.create(name).getOrNull() ?: error("Could not create demo group $name")
 
     private suspend fun createPerson(name: String, colorIndex: Int, groupId: GroupId): Person = personRepository.create(name, AvatarColor.forIndex(colorIndex), groupId).getOrNull()
         ?: error("Could not create demo person $name")
 
-    private suspend fun startGame(groupId: GroupId, lineUp: LineUp): GameId = gameRepository.startGame(groupId, lineUp, RuleSet.DEFAULT, abandonCurrent = false).getOrNull()
+    private suspend fun startGame(groupId: GroupId, lineUp: LineUp, ruleSet: RuleSet = RuleSet.DEFAULT): GameId = gameRepository.startGame(groupId, lineUp, ruleSet, abandonCurrent = false).getOrNull()
         ?: error("Could not start demo game")
 
     private suspend fun record(gameId: GameId, vararg rounds: DemoRound) {

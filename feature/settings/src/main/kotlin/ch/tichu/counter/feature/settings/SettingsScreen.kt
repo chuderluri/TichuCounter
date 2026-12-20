@@ -115,6 +115,12 @@ fun SettingsContent(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit, 
                 enabled = !state.demoDataBusy,
                 onClick = { onEvent(SettingsUiEvent.DemoDataClicked(DemoDataSet.FULL)) },
             )
+            DemoDataItem(
+                title = stringResource(R.string.feature_settings_debug_xxl),
+                hint = stringResource(R.string.feature_settings_debug_xxl_hint),
+                enabled = !state.demoDataBusy,
+                onClick = { onEvent(SettingsUiEvent.DemoDataClicked(DemoDataSet.XXL)) },
+            )
         }
     }
     state.pendingDemoData?.takeIf { BuildConfig.DEBUG }?.let { pending ->
