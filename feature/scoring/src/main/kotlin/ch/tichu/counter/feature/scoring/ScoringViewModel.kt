@@ -100,11 +100,14 @@ class ScoringViewModel @Inject constructor(
         val bonusB = input.tichuCalls.filter { it.seat.team == Team.B }.sumOf { if (it.success) game.ruleSet.tichuValue(it.type) else -game.ruleSet.tichuValue(it.type) }
         val tichuEditor = draft.tichuEditorSeat?.let { seat ->
             seats.firstOrNull { it.seat == seat }?.let { player ->
+                val otherSeatMade = draft.tichus.any { (callSeat, call) -> callSeat != seat && call.success }
                 TichuEditorUi(
                     seat = seat,
                     name = player.name,
                     current = player.tichu,
-                    madeAllowed = draft.doubleWin == null || draft.doubleWin == seat.team,
+                    madeAllowed = (draft.doubleWin == null || draft.doubleWin == seat.team) && !otherSeatMade,
+                    smallValue = game.ruleSet.smallTichuValue,
+                    grandValue = game.ruleSet.grandTichuValue,
                 )
             }
         }

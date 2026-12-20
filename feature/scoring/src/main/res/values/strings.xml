@@ -5,10 +5,10 @@
     <string name="feature_scoring_redo">Redo</string>
     <string name="feature_scoring_double_win">Double win</string>
     <string name="feature_scoring_no_call">No call</string>
-    <string name="feature_scoring_small_made">Tichu ✓ made</string>
-    <string name="feature_scoring_small_lost">Tichu ✗ lost</string>
-    <string name="feature_scoring_grand_made">Grand ✓ made</string>
-    <string name="feature_scoring_grand_lost">Grand ✗ lost</string>
+    <string name="feature_scoring_tichu_made_col">✓ made</string>
+    <string name="feature_scoring_tichu_lost_col">✗ lost</string>
+    <string name="feature_scoring_small_tichu">Small Tichu</string>
+    <string name="feature_scoring_grand_tichu">Grand Tichu</string>
     <string name="feature_scoring_tichu_short">Tichu</string>
     <string name="feature_scoring_grand_short">Grand</string>
     <string name="feature_scoring_swap_player">Swap player</string>

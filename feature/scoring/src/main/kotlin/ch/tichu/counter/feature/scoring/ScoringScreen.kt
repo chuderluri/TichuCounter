@@ -9,11 +9,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,15 +41,16 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -397,7 +400,7 @@ private fun PlayerCell(player: SeatUi, onEvent: (ScoringUiEvent) -> Unit, modifi
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 player.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -419,7 +422,7 @@ private fun PlayerCell(player: SeatUi, onEvent: (ScoringUiEvent) -> Unit, modifi
     }
 }
 
-private val PlayerRowHeight = 46.dp
+private val PlayerRowHeight = 54.dp
 
 @Composable
 private fun DoubleWinButton(
@@ -465,123 +468,214 @@ private fun TichuSheet(editor: TichuEditorUi, onEvent: (ScoringUiEvent) -> Unit)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
             ) {
-                Spacer(Modifier.width(48.dp))
                 Text(
                     editor.name,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 48.dp),
                     style = MaterialTheme.typography.titleLarge,
                     color = TichuThemeDefaults.teamColor(editor.seat.team),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.width(48.dp))
+                FilledTonalIconButton(
+                    onClick = { onEvent(ScoringUiEvent.SwapPlayerRequested(editor.seat)) },
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                ) {
+                    Icon(
+                        Icons.Default.SwapHoriz,
+                        contentDescription = stringResource(R.string.feature_scoring_swap_player),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
-            HorizontalDivider()
-            OutlinedButton(
-                onClick = { onEvent(ScoringUiEvent.SwapPlayerRequested(editor.seat)) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Default.SwapHoriz, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.feature_scoring_swap_player))
-            }
-            TichuOptionButton(
-                label = stringResource(R.string.feature_scoring_no_call),
-                selected = editor.current == null,
-                enabled = true,
-                tone = TichuOptionTone.NEUTRAL,
+            TichuTable(editor, onEvent)
+            TextButton(
                 onClick = { onEvent(ScoringUiEvent.TichuOptionSelected(editor.seat, null)) },
                 modifier = Modifier.fillMaxWidth(),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TichuOptionButton(
-                    label = stringResource(R.string.feature_scoring_small_made),
-                    selected = editor.current == DraftTichu(TichuType.SMALL, success = true),
-                    enabled = editor.madeAllowed,
-                    tone = TichuOptionTone.MADE,
-                    onClick = { onEvent(ScoringUiEvent.TichuOptionSelected(editor.seat, DraftTichu(TichuType.SMALL, success = true))) },
-                    modifier = Modifier.weight(1f),
-                )
-                TichuOptionButton(
-                    label = stringResource(R.string.feature_scoring_small_lost),
-                    selected = editor.current == DraftTichu(TichuType.SMALL, success = false),
-                    enabled = true,
-                    tone = TichuOptionTone.LOST,
-                    onClick = { onEvent(ScoringUiEvent.TichuOptionSelected(editor.seat, DraftTichu(TichuType.SMALL, success = false))) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TichuOptionButton(
-                    label = stringResource(R.string.feature_scoring_grand_made),
-                    selected = editor.current == DraftTichu(TichuType.GRAND, success = true),
-                    enabled = editor.madeAllowed,
-                    tone = TichuOptionTone.MADE,
-                    onClick = { onEvent(ScoringUiEvent.TichuOptionSelected(editor.seat, DraftTichu(TichuType.GRAND, success = true))) },
-                    modifier = Modifier.weight(1f),
-                )
-                TichuOptionButton(
-                    label = stringResource(R.string.feature_scoring_grand_lost),
-                    selected = editor.current == DraftTichu(TichuType.GRAND, success = false),
-                    enabled = true,
-                    tone = TichuOptionTone.LOST,
-                    onClick = { onEvent(ScoringUiEvent.TichuOptionSelected(editor.seat, DraftTichu(TichuType.GRAND, success = false))) },
-                    modifier = Modifier.weight(1f),
-                )
+            ) {
+                Text(stringResource(R.string.feature_scoring_no_call))
             }
         }
     }
 }
 
-private enum class TichuOptionTone { NEUTRAL, MADE, LOST }
+@Composable
+private fun TichuTable(editor: TichuEditorUi, onEvent: (ScoringUiEvent) -> Unit) {
+    val outline = MaterialTheme.colorScheme.outlineVariant
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, outline),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(TichuHeaderHeight)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Spacer(Modifier.weight(TICHU_LABEL_WEIGHT))
+                TichuColumnHeader(
+                    label = stringResource(R.string.feature_scoring_tichu_made_col),
+                    color = TichuThemeDefaults.colors.success,
+                    modifier = Modifier.weight(1f),
+                )
+                TichuColumnHeader(
+                    label = stringResource(R.string.feature_scoring_tichu_lost_col),
+                    color = TichuThemeDefaults.colors.failure,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            HorizontalDivider(color = outline)
+            TichuMatrixRow(
+                label = stringResource(R.string.feature_scoring_small_tichu),
+                type = TichuType.SMALL,
+                value = editor.smallValue,
+                current = editor.current,
+                madeAllowed = editor.madeAllowed,
+                seat = editor.seat,
+                onEvent = onEvent,
+            )
+            HorizontalDivider(color = outline)
+            TichuMatrixRow(
+                label = stringResource(R.string.feature_scoring_grand_tichu),
+                type = TichuType.GRAND,
+                value = editor.grandValue,
+                current = editor.current,
+                madeAllowed = editor.madeAllowed,
+                seat = editor.seat,
+                onEvent = onEvent,
+            )
+        }
+    }
+}
 
 @Composable
-private fun TichuOptionButton(
+private fun TichuColumnHeader(label: String, color: Color, modifier: Modifier = Modifier) {
+    Text(
+        label,
+        modifier = modifier,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = color,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+    )
+}
+
+@Composable
+private fun TichuMatrixRow(
     label: String,
-    selected: Boolean,
-    enabled: Boolean,
-    tone: TichuOptionTone,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    type: TichuType,
+    value: Int,
+    current: DraftTichu?,
+    madeAllowed: Boolean,
+    seat: Seat,
+    onEvent: (ScoringUiEvent) -> Unit,
 ) {
-    val colors = TichuThemeDefaults.colors
-    val container = when (tone) {
-        TichuOptionTone.MADE -> colors.success.copy(alpha = 0.18f)
-        TichuOptionTone.LOST -> colors.failure.copy(alpha = 0.18f)
-        TichuOptionTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val content = when (tone) {
-        TichuOptionTone.MADE -> colors.success
-        TichuOptionTone.LOST -> colors.failure
-        TichuOptionTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = modifier
-            .height(TichuOptionButtonHeight)
-            .semantics { this.selected = selected },
-        enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        colors = ButtonDefaults.filledTonalButtonColors(containerColor = container, contentColor = content),
+    val outline = MaterialTheme.colorScheme.outlineVariant
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(TichuRowHeight),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             label,
+            modifier = Modifier
+                .weight(TICHU_LABEL_WEIGHT)
+                .padding(horizontal = 12.dp),
             style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = 2,
+        )
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .width(1.dp)
+                .background(outline),
+        )
+        TichuCell(
+            type = type,
+            value = value,
+            success = true,
+            current = current,
+            enabled = madeAllowed,
+            seat = seat,
+            onEvent = onEvent,
+        )
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .width(1.dp)
+                .background(outline),
+        )
+        TichuCell(
+            type = type,
+            value = value,
+            success = false,
+            current = current,
+            enabled = true,
+            seat = seat,
+            onEvent = onEvent,
         )
     }
 }
 
-private val TichuOptionButtonHeight = 56.dp
+@Composable
+private fun RowScope.TichuCell(
+    type: TichuType,
+    value: Int,
+    success: Boolean,
+    current: DraftTichu?,
+    enabled: Boolean,
+    seat: Seat,
+    onEvent: (ScoringUiEvent) -> Unit,
+) {
+    val option = DraftTichu(type, success)
+    val selected = current == option
+    val tone = if (success) TichuThemeDefaults.colors.success else TichuThemeDefaults.colors.failure
+    val fill = when {
+        selected -> tone.copy(alpha = 0.22f)
+        !enabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+        else -> Color.Transparent
+    }
+    val content = if (enabled) tone else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val amount = if (success) value else -value
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .background(fill)
+            .then(if (selected) Modifier.border(2.dp, tone) else Modifier)
+            .clickable(enabled = enabled) {
+                onEvent(ScoringUiEvent.TichuOptionSelected(seat, if (selected) null else option))
+            }
+            .semantics { this.selected = selected },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            amount.signed(),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = content,
+        )
+    }
+}
+
+private const val TICHU_LABEL_WEIGHT = 1.2f
+private val TichuHeaderHeight = 34.dp
+private val TichuRowHeight = 60.dp
 
 @Composable
 private fun RoundInput(state: ScoringUiState, onEvent: (ScoringUiEvent) -> Unit) {

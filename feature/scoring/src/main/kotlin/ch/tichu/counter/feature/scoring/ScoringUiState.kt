@@ -29,6 +29,8 @@ data class TichuEditorUi(
     val name: String,
     val current: DraftTichu?,
     val madeAllowed: Boolean,
+    val smallValue: Int,
+    val grandValue: Int,
 )
 
 @Immutable
