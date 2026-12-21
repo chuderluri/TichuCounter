@@ -24,9 +24,7 @@ import ch.tichu.counter.core.model.SeatOccupant
 import ch.tichu.counter.core.model.Team
 import ch.tichu.counter.core.model.TichuCall
 import ch.tichu.counter.core.model.TichuType
-import ch.tichu.counter.core.model.TimelineEntry
-import ch.tichu.counter.core.ui.component.HistoryRowUi
-import ch.tichu.counter.core.ui.component.TichuBadgeUi
+import ch.tichu.counter.core.ui.component.historyRows
 import ch.tichu.counter.core.ui.navigation.ScoringRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
@@ -121,7 +119,7 @@ class ScoringViewModel @Inject constructor(
             scoreB = game.scoreB,
             roundNumber = game.roundNumber,
             seats = seats,
-            history = game.toHistory(names).toImmutableList(),
+            history = historyRows(game.timeline, names),
             enteredA = if (draft.doubleWin != null) if (draft.doubleWin == Team.A) "200" else "0" else draft.enteredA,
             enteredB = if (draft.doubleWin != null) if (draft.doubleWin == Team.B) "200" else "0" else draft.enteredB,
             activeTeam = draft.activeTeam,
@@ -319,38 +317,6 @@ class ScoringViewModel @Inject constructor(
         GameStatus.IN_PROGRESS -> ScoringStatus.IN_PROGRESS
         GameStatus.FINISHED -> ScoringStatus.FINISHED
         GameStatus.ABANDONED -> ScoringStatus.ABANDONED
-    }
-
-    private fun GameState.toHistory(persons: Map<ch.tichu.counter.core.model.PersonId, ch.tichu.counter.core.model.Person>): List<HistoryRowUi> = timeline.mapIndexed { index, item ->
-        when (item) {
-            is TimelineEntry.Round -> {
-                val result = item.result
-                HistoryRowUi.Round(
-                    roundNumber = result.roundNumber,
-                    totalA = result.teamA.total,
-                    totalB = result.teamB.total,
-                    runningA = result.runningScoreA,
-                    runningB = result.runningScoreB,
-                    badgesA = result.tichuCalls.filter { it.seat.team == Team.A }
-                        .map { TichuBadgeUi(it.type, it.success) }.toImmutableList(),
-                    badgesB = result.tichuCalls.filter { it.seat.team == Team.B }
-                        .map { TichuBadgeUi(it.type, it.success) }.toImmutableList(),
-                    doubleWin = (result.outcome as? RoundOutcome.DoubleWin)?.winner,
-                )
-            }
-            is TimelineEntry.Swap -> HistoryRowUi.Swap(
-                index = index,
-                previousName = item.previous.displayName(persons),
-                nextName = item.next.displayName(persons),
-                previousIsGuest = item.previous is SeatOccupant.Guest,
-                nextIsGuest = item.next is SeatOccupant.Guest,
-            )
-        }
-    }
-
-    private fun SeatOccupant.displayName(persons: Map<ch.tichu.counter.core.model.PersonId, ch.tichu.counter.core.model.Person>): String = when (this) {
-        is SeatOccupant.Guest -> name
-        is SeatOccupant.Registered -> persons[personId]?.name ?: "Player"
     }
 
     private fun send(effect: ScoringUiEffect) {

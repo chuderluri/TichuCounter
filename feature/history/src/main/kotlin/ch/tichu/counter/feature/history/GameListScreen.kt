@@ -6,6 +6,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -292,11 +293,7 @@ private fun GameRow(game: GameListRowUi, onClick: () -> Unit, onLongClick: () ->
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = if (winner != null) {
-                        TichuThemeDefaults.teamColor(winner)
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 TeamColumn(
                     team = Team.B,
@@ -336,30 +333,33 @@ private fun TeamColumn(
     textAlign: TextAlign = TextAlign.Start,
 ) {
     val color = TichuThemeDefaults.teamColor(team)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (isWinner && textAlign == TextAlign.Start) {
-            WinnerTrophy(team)
-            Spacer(Modifier.width(4.dp))
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (textAlign == TextAlign.End) Arrangement.End else Arrangement.Start,
+    ) {
+        if (isWinner && textAlign == TextAlign.End) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { WinnerTrophy(team) }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier.width(IntrinsicSize.Max),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             members.forEach { member ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = member.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontStyle = if (member.isGuest) FontStyle.Italic else FontStyle.Normal,
-                        color = color,
-                        textAlign = textAlign,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                Text(
+                    text = member.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = if (member.isGuest) FontStyle.Italic else FontStyle.Normal,
+                    color = color,
+                    textAlign = textAlign,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
-        if (isWinner && textAlign == TextAlign.End) {
-            Spacer(Modifier.width(4.dp))
-            WinnerTrophy(team)
+        if (isWinner && textAlign == TextAlign.Start) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { WinnerTrophy(team) }
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,11 +28,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ch.tichu.counter.core.model.Seat
 import ch.tichu.counter.core.model.Team
 import ch.tichu.counter.core.model.TichuType
 import ch.tichu.counter.core.ui.R
 import ch.tichu.counter.core.ui.theme.TichuThemeDefaults
+import ch.tichu.counter.core.ui.util.signed
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -60,12 +64,19 @@ sealed interface HistoryRowUi {
     @Immutable
     data class Swap(
         val index: Int,
-        val previousName: String,
-        val nextName: String,
-        val previousIsGuest: Boolean,
-        val nextIsGuest: Boolean,
+        val teamA: Entry? = null,
+        val teamB: Entry? = null,
     ) : HistoryRowUi {
         override val key: String get() = "swap-$index"
+
+        @Immutable
+        data class Entry(
+            val seat: Seat,
+            val previousName: String,
+            val nextName: String,
+            val previousIsGuest: Boolean,
+            val nextIsGuest: Boolean,
+        )
     }
 }
 
@@ -114,7 +125,7 @@ private fun TeamHeaderCell(label: String, score: Int, color: Color, isWinner: Bo
         )
         Text(
             text = score.toString(),
-            style = MaterialTheme.typography.displayLarge,
+            style = MaterialTheme.typography.displayLarge.copy(lineHeight = 48.sp),
             color = color,
             fontWeight = if (isWinner) FontWeight.ExtraBold else FontWeight.Bold,
         )
@@ -202,42 +213,45 @@ private fun TeamCell(
         if (alignBadgesStart) {
             Box(Modifier.weight(1f)) {
                 Badges(badges, doubleWin, Modifier.align(Alignment.CenterStart))
-                ScoreText(total, running, showRunningTotals, Modifier.align(Alignment.Center))
+                RoundPoints(total, Modifier.align(Alignment.Center))
+                RunningTotal(running, showRunningTotals, TextAlign.End, Modifier.align(Alignment.CenterEnd))
             }
         } else {
             Box(Modifier.weight(1f)) {
-                ScoreText(total, running, showRunningTotals, Modifier.align(Alignment.Center))
+                RunningTotal(running, showRunningTotals, TextAlign.Start, Modifier.align(Alignment.CenterStart))
+                RoundPoints(total, Modifier.align(Alignment.Center))
                 Badges(badges, doubleWin, Modifier.align(Alignment.CenterEnd))
             }
         }
     }
 }
 
+private val RunningColumnWidth = 32.dp
+
 @Composable
-private fun ScoreText(total: Int, running: Int, showRunningTotals: Boolean, modifier: Modifier) {
-    Row(
+private fun RoundPoints(total: Int, modifier: Modifier = Modifier) {
+    Text(
+        total.signed(),
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            total.toString(),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        if (showRunningTotals) {
-            Text(
-                "\u2192",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                running.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    )
+}
+
+@Composable
+private fun RunningTotal(running: Int, showRunningTotals: Boolean, textAlign: TextAlign, modifier: Modifier = Modifier) {
+    if (!showRunningTotals) return
+    Text(
+        running.toString(),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        textAlign = textAlign,
+        maxLines = 1,
+        modifier = modifier
+            .padding(horizontal = 10.dp)
+            .width(RunningColumnWidth),
+    )
 }
 
 @Composable
@@ -253,17 +267,34 @@ private fun SwapRow(row: HistoryRowUi.Swap) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HorizontalDivider(Modifier.weight(1f))
+        val teamA = row.teamA
+        if (teamA != null) SwapCell(teamA, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+        TeamColumnDivider()
+        Box(Modifier.width(RoundColumnWidth))
+        TeamColumnDivider()
+        val teamB = row.teamB
+        if (teamB != null) SwapCell(teamB, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun SwapCell(entry: HistoryRowUi.Swap.Entry, modifier: Modifier) {
+    Row(
+        modifier = modifier.padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
         Text(
-            text = "  ${row.previousName} \u2192 ${row.nextName}  ",
+            text = "${entry.previousName} \u2192 ${entry.nextName}",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontStyle = if (row.previousIsGuest || row.nextIsGuest) FontStyle.Italic else FontStyle.Normal,
+            fontStyle = if (entry.previousIsGuest || entry.nextIsGuest) FontStyle.Italic else FontStyle.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        HorizontalDivider(Modifier.weight(1f))
     }
 }
 

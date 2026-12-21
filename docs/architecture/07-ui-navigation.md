@@ -181,7 +181,8 @@ when the player never played). Seated players in the running game are locked
 ```
 
 - `⋮`: Show/Hide running totals, Abandon game, Report a bug.
-- Round rows show the round's points plus `→ <running total>` from round 2 on.
+- Round rows show each team's signed points centred in the team cell, with the
+  running total near the round number in smaller muted type from round 2 on.
 - Small collapse button hides Tichu/player entry, score input and keypad to
   give the history more room; collapsed state shows the same small button in a
   narrow bottom bar.
