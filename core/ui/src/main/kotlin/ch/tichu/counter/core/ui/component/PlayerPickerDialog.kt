@@ -137,7 +137,6 @@ fun PlayerPickerDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 280.dp),
-                        showHeader = false,
                         searchExpanded = searchExpanded,
                     )
                 }

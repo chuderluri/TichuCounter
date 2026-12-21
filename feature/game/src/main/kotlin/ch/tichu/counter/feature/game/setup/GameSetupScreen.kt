@@ -1,11 +1,11 @@
 package ch.tichu.counter.feature.game.setup
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,18 +15,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +38,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -44,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -120,6 +123,7 @@ fun GameSetupContent(
     if (state.isLoading) return
     var editingTeam by remember { mutableStateOf<Team?>(null) }
     var editingGuestSeat by remember { mutableStateOf<Seat?>(null) }
+    var playerSearchExpanded by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
         SlotsSection(
             state = state,
@@ -128,42 +132,44 @@ fun GameSetupContent(
             onEditGuest = { seat -> editingGuestSeat = seat },
         )
         HorizontalDivider()
+        if (state.groupOptions.isNotEmpty()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.feature_game_select_player),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = {
+                        if (playerSearchExpanded) {
+                            onEvent(GameSetupUiEvent.QueryChanged(""))
+                            playerSearchExpanded = false
+                        } else {
+                            playerSearchExpanded = true
+                        }
+                    },
+                ) {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = stringResource(R.string.feature_game_search_player),
+                    )
+                }
+            }
+        }
+        GroupChipsRow(state, onEvent)
         GroupedPlayerPicker(
             groups = state.groups,
             query = state.query,
             onQueryChanged = { onEvent(GameSetupUiEvent.QueryChanged(it)) },
             onPersonPicked = { onEvent(GameSetupUiEvent.PersonPicked(it)) },
             modifier = Modifier.weight(1f),
-            headerTitle = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.feature_game_select_player_from),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    GroupDropdown(state, onEvent)
-                }
-            },
-        )
-        FilterChip(
-            selected = state.showAllPlayers,
-            onClick = { onEvent(GameSetupUiEvent.ShowAllPlayersToggled) },
-            label = { Text(stringResource(R.string.feature_game_show_all_players)) },
-            leadingIcon = if (state.showAllPlayers) {
-                {
-                    Icon(
-                        Icons.Default.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            } else {
-                null
-            },
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(bottom = 4.dp),
+            searchExpanded = playerSearchExpanded,
         )
         BottomBar(state, onEvent)
     }
@@ -371,43 +377,60 @@ private fun BottomBar(state: GameSetupUiState, onEvent: (GameSetupUiEvent) -> Un
 }
 
 @Composable
-private fun GroupDropdown(state: GameSetupUiState, onEvent: (GameSetupUiEvent) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(
-            onClick = { expanded = true },
-            enabled = state.groupOptions.isNotEmpty(),
-            contentPadding = PaddingValues(horizontal = 12.dp),
-        ) {
-            Text(
-                state.groupName ?: stringResource(R.string.feature_game_no_group),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+private fun GroupChipsRow(state: GameSetupUiState, onEvent: (GameSetupUiEvent) -> Unit) {
+    if (state.groupOptions.isEmpty()) return
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GroupChip(
+            label = stringResource(R.string.feature_game_show_all_players),
+            selected = state.showAllPlayers,
+            onClick = { if (!state.showAllPlayers) onEvent(GameSetupUiEvent.ShowAllPlayersToggled) },
+        )
+        state.groupOptions.forEach { option ->
+            val selected = !state.showAllPlayers && option.id == state.groupId
+            GroupChip(
+                label = option.name,
+                selected = selected,
+                onClick = {
+                    when {
+                        selected -> Unit
+                        state.showAllPlayers && option.id == state.groupId ->
+                            onEvent(GameSetupUiEvent.ShowAllPlayersToggled)
+                        else -> onEvent(GameSetupUiEvent.GroupSelected(option.id))
+                    }
+                },
             )
-            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            state.groupOptions.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.name) },
-                    trailingIcon = if (option.id == state.groupId) {
-                        {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    onClick = {
-                        expanded = false
-                        onEvent(GameSetupUiEvent.GroupSelected(option.id))
-                    },
-                )
-            }
-        }
+    }
+}
+
+@Composable
+private fun GroupChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+        )
     }
 }
 

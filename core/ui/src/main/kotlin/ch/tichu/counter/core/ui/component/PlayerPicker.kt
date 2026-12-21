@@ -1,37 +1,36 @@
 package ch.tichu.counter.core.ui.component
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,12 +60,8 @@ fun GroupedPlayerPicker(
     onQueryChanged: (String) -> Unit,
     onPersonPicked: (PersonId) -> Unit,
     modifier: Modifier = Modifier,
-    showHeader: Boolean = true,
-    headerTitle: (@Composable () -> Unit)? = null,
-    searchExpanded: Boolean? = null,
+    searchExpanded: Boolean,
 ) {
-    var internalSearchExpanded by rememberSaveable { mutableStateOf(false) }
-    val isSearchExpanded = searchExpanded ?: internalSearchExpanded
     if (groups.isEmpty()) {
         EmptyState(
             icon = Icons.Default.Group,
@@ -76,40 +71,9 @@ fun GroupedPlayerPicker(
         )
         return
     }
-    val visibleGroups = groups.filter { query.isBlank() || it.players.isNotEmpty() }
+    val visibleGroups = groups.filter { it.players.isNotEmpty() }
     Column(modifier) {
-        if (showHeader) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (headerTitle != null) {
-                    Box(Modifier.weight(1f)) { headerTitle() }
-                } else {
-                    Text(
-                        stringResource(R.string.core_ui_select_player),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        if (internalSearchExpanded) {
-                            onQueryChanged("")
-                            internalSearchExpanded = false
-                        } else {
-                            internalSearchExpanded = true
-                        }
-                    },
-                ) {
-                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.core_ui_search_member))
-                }
-            }
-        }
-        if (isSearchExpanded || query.isNotBlank()) {
+        if (searchExpanded || query.isNotBlank()) {
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChanged,
@@ -123,10 +87,10 @@ fun GroupedPlayerPicker(
         }
         if (visibleGroups.isEmpty()) {
             Text(
-                stringResource(R.string.core_ui_no_match),
+                stringResource(if (query.isBlank()) R.string.core_ui_no_players else R.string.core_ui_no_match),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
         Column(
@@ -134,26 +98,19 @@ fun GroupedPlayerPicker(
                 .fillMaxWidth()
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(bottom = 8.dp),
         ) {
             visibleGroups.forEachIndexed { index, group ->
-                if (index > 0) Spacer(Modifier.height(8.dp))
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
-                    ) {
-                        Text(
-                            group.name.uppercase(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
-                        )
-                        PlayerButtons(group, onPersonPicked)
-                    }
+                if (index > 0) Spacer(Modifier.height(20.dp))
+                if (visibleGroups.size > 1) {
+                    Text(
+                        group.name.uppercase(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    )
                 }
+                PlayerChips(group, onPersonPicked)
             }
         }
     }
@@ -161,23 +118,59 @@ fun GroupedPlayerPicker(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlayerButtons(group: GroupPlayersUi, onPersonPicked: (PersonId) -> Unit) {
+private fun PlayerChips(group: GroupPlayersUi, onPersonPicked: (PersonId) -> Unit) {
     FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         group.players.forEach { member ->
-            TextButton(
-                onClick = { onPersonPicked(member.id) },
-                enabled = !member.isSeated,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            PlayerChip(member, onClick = { onPersonPicked(member.id) })
+        }
+    }
+}
+
+@Composable
+private fun PlayerChip(member: MemberCandidateUi, onClick: () -> Unit) {
+    val seated = member.isSeated
+    Box {
+        Surface(
+            onClick = onClick,
+            enabled = !seated,
+            shape = RoundedCornerShape(50),
+            color = if (seated) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+            border = if (seated) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Text(
+                member.name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (seated) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+        if (seated) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = (-4).dp, y = 4.dp)
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    member.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = stringResource(R.string.core_ui_player_seated),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(12.dp),
                 )
             }
         }

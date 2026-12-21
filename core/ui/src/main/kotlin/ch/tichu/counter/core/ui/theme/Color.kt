@@ -3,7 +3,6 @@ package ch.tichu.counter.core.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import ch.tichu.counter.core.model.AvatarColor
 
 @Immutable
 data class TichuColors(
@@ -49,16 +48,3 @@ val DarkTichuColors = TichuColors(
 )
 
 val LocalTichuColors = staticCompositionLocalOf { LightTichuColors }
-
-fun AvatarColor.toColor(): Color = when (this) {
-    AvatarColor.RED -> Color(0xFFE53935)
-    AvatarColor.ORANGE -> Color(0xFFFB8C00)
-    AvatarColor.AMBER -> Color(0xFFFFB300)
-    AvatarColor.GREEN -> Color(0xFF43A047)
-    AvatarColor.TEAL -> Color(0xFF00897B)
-    AvatarColor.BLUE -> Color(0xFF1E88E5)
-    AvatarColor.INDIGO -> Color(0xFF3949AB)
-    AvatarColor.PURPLE -> Color(0xFF8E24AA)
-    AvatarColor.PINK -> Color(0xFFD81B60)
-    AvatarColor.BROWN -> Color(0xFF6D4C41)
-}
