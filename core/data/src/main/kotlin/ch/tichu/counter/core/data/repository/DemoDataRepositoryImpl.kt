@@ -69,7 +69,22 @@ class DemoDataRepositoryImpl @Inject constructor(
             DemoDataSet.SMALL -> seedSmall()
             DemoDataSet.FULL -> seedFull()
             DemoDataSet.XXL -> seedXxl()
+            DemoDataSet.STORE -> seedStore()
         }
+    }
+
+    private suspend fun seedStore() {
+        val club = createGroup("Tuesday Club")
+        val anna = createPerson("Anna", 0, club.id)
+        val ben = createPerson("Ben", 1, club.id)
+        val cleo = createPerson("Cleo", 2, club.id)
+        val dan = createPerson("Dan", 3, club.id)
+        val eva = createPerson("Eva", 4, club.id)
+        createPerson("Zoe", 8, club.id)
+        playTeamAWin(club.id, anna, cleo, ben, dan)
+        playTeamBWin(club.id, eva, anna, ben, cleo)
+        playStoreRunning(club.id, anna, cleo, ben, dan)
+        preferences.setActiveGroup(club.id)
     }
 
     private suspend fun seedSmall() {
@@ -320,6 +335,18 @@ class DemoDataRepositoryImpl @Inject constructor(
             DemoRound(cardPoints(60, 40), listOf(call(Seat.A1, TichuType.SMALL, true))),
             DemoRound(cardPoints(60, 40)),
             DemoRound(cardPoints(60, 40)),
+        )
+    }
+
+    private suspend fun playStoreRunning(groupId: GroupId, a1: Person, a2: Person, b1: Person, b2: Person) {
+        val gameId = startGame(groupId, lineUp(a1, b1, a2, b2))
+        record(
+            gameId,
+            DemoRound(cardPoints(50, 50)),
+            DemoRound(cardPoints(15, 85), listOf(call(Seat.A1, TichuType.SMALL, true))),
+            DemoRound(doubleWin(Team.B)),
+            DemoRound(cardPoints(80, 20)),
+            DemoRound(cardPoints(70, 30), listOf(call(Seat.A2, TichuType.GRAND, true))),
         )
     }
 

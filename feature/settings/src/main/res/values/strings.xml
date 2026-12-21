@@ -26,6 +26,8 @@
     <string name="feature_settings_debug_full_hint">Two groups, shared players, finished, abandoned and running games</string>
     <string name="feature_settings_debug_xxl">XXL demo set</string>
     <string name="feature_settings_debug_xxl_hint">Six groups, 40 players, 60 finished games, abandoned games and one running game</string>
+    <string name="feature_settings_debug_store">Store screenshots</string>
+    <string name="feature_settings_debug_store_hint">Fixed data for store screenshots: one group, two finished games and a running game without player swaps</string>
     <string name="feature_settings_debug_confirm_title">Replace all data?</string>
     <string name="feature_settings_debug_confirm_empty_title">Delete all data?</string>
     <string name="feature_settings_debug_confirm_message">This deletes all current groups, players and games and replaces them with the selected demo set.</string>

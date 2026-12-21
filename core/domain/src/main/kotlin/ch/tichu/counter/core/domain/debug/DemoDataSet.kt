@@ -5,4 +5,5 @@ enum class DemoDataSet {
     SMALL,
     FULL,
     XXL,
+    STORE,
 }
