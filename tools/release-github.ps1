@@ -279,8 +279,20 @@ if (-not (Test-Path $apk)) {
          "not possible then."
 }
 if (-not $WhatIf) {
-    & $gh release create $tag $apk --title "Tichu Counter $Version" --notes-file $notesFile
-    if ($LASTEXITCODE -ne 0) { Fail "gh release create failed" }
+    # The tag push in step 8 triggers the CI release job, which may already
+    # have created the release and pinned its APK to it. Reuse that release
+    # instead of failing on "already exists": replace the asset with the
+    # locally built reference APK and set the curated notes.
+    & $gh release view $tag *> $null
+    if ($LASTEXITCODE -eq 0) {
+        & $gh release upload $tag $apk --clobber
+        if ($LASTEXITCODE -ne 0) { Fail "gh release upload failed" }
+        & $gh release edit $tag --notes-file $notesFile
+        if ($LASTEXITCODE -ne 0) { Fail "gh release edit failed" }
+    } else {
+        & $gh release create $tag $apk --title "Tichu Counter $Version" --notes-file $notesFile
+        if ($LASTEXITCODE -ne 0) { Fail "gh release create failed" }
+    }
 } else {
     Write-Host "[WhatIf] would run: gh release create $tag $apk --title 'Tichu Counter $Version'"
 }
