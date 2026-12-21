@@ -154,6 +154,7 @@ fun GameSetupContent(
                             playerSearchExpanded = true
                         }
                     },
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
                         Icons.Default.Search,
@@ -383,7 +384,7 @@ private fun GroupChipsRow(state: GameSetupUiState, onEvent: (GameSetupUiEvent) -
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         GroupChip(
@@ -535,8 +536,8 @@ private fun GameSetupContentPreview() {
                         id = GroupId("club"),
                         name = "Tuesday Club",
                         players = persistentListOf(
-                            MemberCandidateUi(PersonId("anna"), "Anna", isSeated = true),
-                            MemberCandidateUi(PersonId("ben"), "Ben", isSeated = true),
+                            MemberCandidateUi(PersonId("anna"), "Anna", isSeated = true, team = Team.A),
+                            MemberCandidateUi(PersonId("ben"), "Ben", isSeated = true, team = Team.B),
                             MemberCandidateUi(PersonId("cleo"), "Cleo", isSeated = false),
                         ),
                     ),

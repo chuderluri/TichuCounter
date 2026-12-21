@@ -81,7 +81,9 @@ class GameSetupViewModel @Inject constructor(
         draft,
     ) { (groups, activeGroupId), groupMembers, persons, prefs, draft ->
         val personsById = persons.associateBy { it.id }
-        val seated = draft.slots.values.mapNotNull { it?.personIdOrNull }.toSet()
+        val seatedTeams = buildMap {
+            draft.slots.forEach { (seat, occupant) -> occupant?.personIdOrNull?.let { put(it, seat.team) } }
+        }
         val orderedGroups = groups
             .map { it.group }
             .sortedWith(compareBy({ it.id != activeGroupId }, { it.name.lowercase() }))
@@ -105,7 +107,7 @@ class GameSetupViewModel @Inject constructor(
                             .orEmpty()
                             .filter { draft.query.isBlank() || it.name.contains(draft.query, ignoreCase = true) }
                             .sortedBy { it.name.lowercase() }
-                            .map { MemberCandidateUi(it.id, it.name, it.id in seated) }
+                            .map { MemberCandidateUi(it.id, it.name, isSeated = it.id in seatedTeams, team = seatedTeams[it.id]) }
                             .toImmutableList(),
                     )
                 }

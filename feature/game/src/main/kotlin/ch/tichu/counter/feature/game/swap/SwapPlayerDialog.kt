@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.tichu.counter.core.model.GroupId
 import ch.tichu.counter.core.model.PersonId
 import ch.tichu.counter.core.model.Seat
+import ch.tichu.counter.core.model.Team
 import ch.tichu.counter.core.ui.component.GroupPlayersUi
 import ch.tichu.counter.core.ui.component.MemberCandidateUi
 import ch.tichu.counter.core.ui.component.PlayerPickerDialog
@@ -72,7 +73,7 @@ private fun SwapPlayerContentPreview() {
                         id = GroupId("club"),
                         name = "Tuesday Club",
                         players = persistentListOf(
-                            MemberCandidateUi(PersonId("anna"), "Anna", isSeated = true),
+                            MemberCandidateUi(PersonId("anna"), "Anna", isSeated = true, team = Team.A),
                             MemberCandidateUi(PersonId("cleo"), "Cleo", isSeated = false),
                         ),
                     ),

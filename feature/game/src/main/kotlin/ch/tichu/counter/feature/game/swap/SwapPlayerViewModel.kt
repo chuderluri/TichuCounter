@@ -97,7 +97,9 @@ class SwapPlayerViewModel @Inject constructor(
     val state: StateFlow<SwapPlayerUiState> = combine(gameState, groupData, activeGroup, draft) { game, groupData, active, draft ->
         if (game == null) return@combine SwapPlayerUiState(seat = seat)
         val (groups, groupMembers, persons) = groupData
-        val seated = game.lineUp.registeredPersons()
+        val seatedTeams = Seat.entries.mapNotNull { seatedSeat ->
+            (game.lineUp.occupantAt(seatedSeat) as? SeatOccupant.Registered)?.let { it.personId to seatedSeat.team }
+        }.toMap()
         val current = game.lineUp.occupantAt(seat)
         val currentName = when (current) {
             is SeatOccupant.Guest -> current.name
@@ -125,7 +127,7 @@ class SwapPlayerViewModel @Inject constructor(
                             .orEmpty()
                             .filter { draft.query.isBlank() || it.name.contains(draft.query, ignoreCase = true) }
                             .sortedBy { it.name.lowercase() }
-                            .map { MemberCandidateUi(it.id, it.name, it.id in seated) }
+                            .map { MemberCandidateUi(it.id, it.name, isSeated = it.id in seatedTeams, team = seatedTeams[it.id]) }
                             .toImmutableList(),
                     )
                 }
