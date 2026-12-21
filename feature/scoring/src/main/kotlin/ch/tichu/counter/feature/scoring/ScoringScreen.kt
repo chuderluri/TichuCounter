@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.tichu.counter.core.model.GameId
@@ -392,7 +393,7 @@ private fun PlayerCell(player: SeatUi, onEvent: (ScoringUiEvent) -> Unit, modifi
                     onEvent(ScoringUiEvent.TichuQuickSetRequested(player.seat))
                 },
             )
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 8.dp)
             .semantics { this.stateDescription = tichuStateDescription },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -400,21 +401,21 @@ private fun PlayerCell(player: SeatUi, onEvent: (ScoringUiEvent) -> Unit, modifi
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 player.name,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Icon(
                 Icons.Filled.ArrowDropDown,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (label != null) {
             Text(
                 label,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.copy(lineHeight = 14.sp),
                 fontWeight = FontWeight.Bold,
                 color = labelColor,
             )
@@ -422,7 +423,7 @@ private fun PlayerCell(player: SeatUi, onEvent: (ScoringUiEvent) -> Unit, modifi
     }
 }
 
-private val PlayerRowHeight = 54.dp
+private val PlayerRowHeight = 40.dp
 
 @Composable
 private fun DoubleWinButton(
