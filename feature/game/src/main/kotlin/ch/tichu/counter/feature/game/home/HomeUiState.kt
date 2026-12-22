@@ -18,7 +18,7 @@ data class CurrentGameUi(
 
 @Immutable
 data class HomeUiState(
-    val groupGame: CurrentGameUi? = null,
+    val currentGame: CurrentGameUi? = null,
     val gameInProgress: Boolean = false,
     val showAbandonConfirmation: Boolean = false,
     val isLoading: Boolean = true,

@@ -41,7 +41,7 @@ class HomeViewModel @Inject constructor(
 
     val state: StateFlow<HomeUiState> = combine(currentGameWithGroup, showAbandon) { (summary, gameGroupName), showAbandon ->
         HomeUiState(
-            groupGame = summary?.takeIf { it.game.groupId != null }?.toUi(gameGroupName),
+            currentGame = summary?.toUi(gameGroupName),
             gameInProgress = summary != null,
             showAbandonConfirmation = showAbandon,
             isLoading = false,
@@ -58,7 +58,7 @@ class HomeViewModel @Inject constructor(
                     send(HomeUiEffect.NavigateToSetup(abandonCurrent = false))
                 }
             }
-            HomeUiEvent.ResumeGame -> state.value.groupGame?.let { send(HomeUiEffect.NavigateToScoring(it.gameId)) }
+            HomeUiEvent.ResumeGame -> state.value.currentGame?.let { send(HomeUiEffect.NavigateToScoring(it.gameId)) }
             HomeUiEvent.AbandonAndStartConfirmed -> {
                 showAbandon.value = false
                 if (pendingAction.value == PendingNewGameAction.SETUP) {

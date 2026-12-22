@@ -93,8 +93,8 @@ fun HomeContent(
 ) {
     if (state.isLoading) return
     Column(modifier.fillMaxSize().padding(16.dp)) {
-        if (state.groupGame != null) {
-            CurrentGameCard(state.groupGame, onClick = { onEvent(HomeUiEvent.ResumeGame) })
+        if (state.currentGame != null) {
+            CurrentGameCard(state.currentGame, onClick = { onEvent(HomeUiEvent.ResumeGame) })
             Spacer(Modifier.weight(1f))
         } else {
             Box(
@@ -204,7 +204,7 @@ private fun HomeContentPreview() {
     TichuTheme {
         HomeContent(
             state = HomeUiState(
-                groupGame = CurrentGameUi(
+                currentGame = CurrentGameUi(
                     gameId = GameId("demo"),
                     scoreA = 390,
                     scoreB = 310,
