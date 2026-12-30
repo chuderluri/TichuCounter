@@ -183,6 +183,7 @@ fun SettingsContent(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit, 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.feature_settings_tichu_credits_game), style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.feature_settings_tichu_credits_artwork), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.feature_settings_tichu_credits_rules_cards), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         stringResource(R.string.feature_settings_tichu_credits_disclaimer),
                         style = MaterialTheme.typography.bodySmall,

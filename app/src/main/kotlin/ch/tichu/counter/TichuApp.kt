@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -40,6 +41,7 @@ import ch.tichu.counter.core.ui.navigation.HomeRoute
 import ch.tichu.counter.core.ui.navigation.LeaderboardRoute
 import ch.tichu.counter.core.ui.navigation.PlayerEditRoute
 import ch.tichu.counter.core.ui.navigation.PlayerListRoute
+import ch.tichu.counter.core.ui.navigation.RulesRoute
 import ch.tichu.counter.core.ui.navigation.ScoringRoute
 import ch.tichu.counter.core.ui.navigation.SettingsRoute
 import ch.tichu.counter.core.ui.navigation.SwapPlayerRoute
@@ -50,6 +52,7 @@ import ch.tichu.counter.feature.game.navigation.gameGraph
 import ch.tichu.counter.feature.groups.navigation.groupsGraph
 import ch.tichu.counter.feature.history.navigation.historyGraph
 import ch.tichu.counter.feature.players.navigation.playersGraph
+import ch.tichu.counter.feature.rules.navigation.rulesGraph
 import ch.tichu.counter.feature.scoring.navigation.scoringGraph
 import ch.tichu.counter.feature.settings.navigation.settingsGraph
 import ch.tichu.counter.feature.statistics.navigation.statisticsGraph
@@ -85,6 +88,7 @@ fun TichuApp(
             BottomDestination(PlayerListRoute, R.string.app_nav_players, Icons.Default.Group),
             BottomDestination(GameListRoute, R.string.app_nav_history, Icons.Default.History),
             BottomDestination(LeaderboardRoute, R.string.app_nav_stats, Icons.Default.BarChart),
+            BottomDestination(RulesRoute, R.string.app_nav_rules, Icons.Default.MenuBook),
         )
     }
     val onBugReport = {
@@ -169,6 +173,9 @@ fun TichuApp(
             bugreportGraph(
                 onNavigateBack = { navController.popBackStack() },
             )
+            rulesGraph(
+                onBugReport = onBugReport,
+            )
         }
     }
 }
@@ -191,4 +198,4 @@ class AppViewModel @Inject constructor(
     }
 }
 
-private fun NavDestination.isBottomDestination(): Boolean = hasRoute<HomeRoute>() || hasRoute<PlayerListRoute>() || hasRoute<GameListRoute>() || hasRoute<LeaderboardRoute>()
+private fun NavDestination.isBottomDestination(): Boolean = hasRoute<HomeRoute>() || hasRoute<PlayerListRoute>() || hasRoute<GameListRoute>() || hasRoute<LeaderboardRoute>() || hasRoute<RulesRoute>()

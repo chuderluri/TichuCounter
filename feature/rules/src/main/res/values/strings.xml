@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_rules_title">Tichu cheat sheet</string>
+    <string name="feature_rules_tab_combinations">Combinations</string>
+    <string name="feature_rules_tab_flow">Flow</string>
+    <string name="feature_rules_tab_points">Points</string>
+
+    <string name="feature_rules_combinations_title">Combinations</string>
+    <string name="feature_rules_single_title">Single</string>
+    <string name="feature_rules_single_desc">Any single card. The Dragon is highest; the Mah Jong counts as 1.</string>
+    <string name="feature_rules_pair_title">Pair</string>
+    <string name="feature_rules_pair_desc">Two cards of the same rank.</string>
+    <string name="feature_rules_triple_title">Triple</string>
+    <string name="feature_rules_triple_desc">Three cards of the same rank.</string>
+    <string name="feature_rules_full_house_title">Full house</string>
+    <string name="feature_rules_full_house_desc">A triple plus a pair. Compared by the triple.</string>
+    <string name="feature_rules_straight_title">Straight</string>
+    <string name="feature_rules_straight_desc">Five or more consecutive cards in any suits. Must match the length to beat.</string>
+    <string name="feature_rules_pair_run_title">Run of pairs</string>
+    <string name="feature_rules_pair_run_desc">Two or more consecutive pairs. Must match the number of pairs to beat.</string>
+    <string name="feature_rules_bomb_title">Bomb</string>
+    <string name="feature_rules_bomb_desc">Four cards of the same rank. Beats any combination; a higher bomb beats it.</string>
+    <string name="feature_rules_straight_bomb_title">Straight bomb</string>
+    <string name="feature_rules_straight_bomb_desc">Five or more consecutive cards of the same suit. Beats any bomb of four; longer wins, then higher top card.</string>
+    <string name="feature_rules_playing_title">How to beat</string>
+    <string name="feature_rules_playing_desc">Play the same type and length with a higher rank, or pass. Bombs can be played at any time, even out of turn. The Phoenix is a wild card in any non-bomb combination.</string>
+
+    <string name="feature_rules_specials_title">Special cards</string>
+    <string name="feature_rules_mahjong_title">Mah Jong</string>
+    <string name="feature_rules_mahjong_desc">Counts as 1 and starts the first trick. When played, wish for a rank (2–A).</string>
+    <string name="feature_rules_dog_title">Dog</string>
+    <string name="feature_rules_dog_desc">Lead it alone to hand the lead to your partner. Cannot be bombed.</string>
+    <string name="feature_rules_phoenix_title">Phoenix</string>
+    <string name="feature_rules_phoenix_desc">−25 points. Wild card in any non-bomb combination. Alone it beats the previous card by half a rank; cannot beat the Dragon.</string>
+    <string name="feature_rules_dragon_title">Dragon</string>
+    <string name="feature_rules_dragon_desc">25 points. Highest single card; only a bomb beats it. If it wins the trick, give the trick to an opponent.</string>
+
+    <string name="feature_rules_phase_before_play">Before play</string>
+    <string name="feature_rules_phase_playing">Playing</string>
+    <string name="feature_rules_phase_scoring">Scoring &amp; end</string>
+    <string name="feature_rules_flow_deal_title">Deal</string>
+    <string name="feature_rules_flow_deal_desc">Each player gets 14 cards. After the first 8 cards, any player may call Grand Tichu.</string>
+    <string name="feature_rules_flow_exchange_title">Exchange</string>
+    <string name="feature_rules_flow_exchange_desc">Each player passes 3 cards face down, one to each other player.</string>
+    <string name="feature_rules_flow_tichu_title">Tichu</string>
+    <string name="feature_rules_flow_tichu_desc">Before your first play, you may call Small Tichu.</string>
+    <string name="feature_rules_flow_lead_title">Lead</string>
+    <string name="feature_rules_flow_lead_desc">The Mah Jong holder leads any legal combination. Follow with the same type and length or pass; three passes win the trick and the lead.</string>
+    <string name="feature_rules_flow_out_title">Going out</string>
+    <string name="feature_rules_flow_out_desc">The first player to empty their hand wins the round. The round ends when three players are out.</string>
+    <string name="feature_rules_flow_score_title">Score</string>
+    <string name="feature_rules_flow_score_desc">The last player gives their remaining cards to the opponents and their won tricks to the first player out. Count card points, then add calls.</string>
+    <string name="feature_rules_flow_end_title">Game end</string>
+    <string name="feature_rules_flow_end_desc">First team to reach the target score (e.g. 1000) wins. If both pass it, the higher score wins; a tie continues.</string>
+    <string name="feature_rules_double_win_title">Double win</string>
+    <string name="feature_rules_double_win_desc">If both players of a team go out first and second, that team scores 200 and the other 0. Card points are skipped; calls still count.</string>
+
+    <string name="feature_rules_calls_title">Tichu points</string>
+    <string name="feature_rules_small_title">Small Tichu</string>
+    <string name="feature_rules_small_when">Before your first play</string>
+    <string name="feature_rules_small_made">Made +100</string>
+    <string name="feature_rules_small_lost">Lost −100</string>
+    <string name="feature_rules_grand_title">Grand Tichu</string>
+    <string name="feature_rules_grand_when">After your first 8 cards</string>
+    <string name="feature_rules_grand_made">Made +200</string>
+    <string name="feature_rules_grand_lost">Lost −200</string>
+    <string name="feature_rules_calls_notes">Points go to the calling player\'s team. Multiple calls are judged separately.</string>
+
+    <string name="feature_rules_points_title">Card points</string>
+    <string name="feature_rules_points_five_title">5 (each)</string>
+    <string name="feature_rules_points_five_value">5</string>
+    <string name="feature_rules_points_ten_title">10 (each)</string>
+    <string name="feature_rules_points_ten_value">10</string>
+    <string name="feature_rules_points_king_title">King (each)</string>
+    <string name="feature_rules_points_king_value">10</string>
+    <string name="feature_rules_points_dragon_title">Dragon</string>
+    <string name="feature_rules_points_dragon_value">+25</string>
+    <string name="feature_rules_points_phoenix_title">Phoenix</string>
+    <string name="feature_rules_points_phoenix_value">−25</string>
+    <string name="feature_rules_points_other_title">All other cards</string>
+    <string name="feature_rules_points_other_value">0</string>
+    <string name="feature_rules_points_note">Every round distributes exactly 100 card points between the teams; a team can score from −25 to 125.</string>
+</resources>

@@ -5,4 +5,5 @@
     <string name="app_nav_players">Groups</string>
     <string name="app_nav_history">History</string>
     <string name="app_nav_stats">Stats</string>
+    <string name="app_nav_rules">Rules</string>
 </resources>

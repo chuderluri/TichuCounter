@@ -52,3 +52,6 @@ data object SettingsRoute
 
 @Serializable
 data object BugReportRoute
+
+@Serializable
+data object RulesRoute

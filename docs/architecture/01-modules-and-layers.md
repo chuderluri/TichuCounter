@@ -11,6 +11,7 @@
 | `:feature:scoring`   | Android library   | Live game screen: scoreboard, calculator keypad, Tichu/double-win buttons, undo/redo, round list | same as above                              |
 | `:feature:history`   | Android library   | List of finished/ongoing games, game detail with round-by-round table          | same as above                                         |
 | `:feature:statistics`| Android library   | Per-person statistics screens, leaderboard                                     | same as above                                         |
+| `:feature:rules`     | Android library   | Static Tichu cheat sheet (combinations, flow, calls, card points)              | `:core:ui`, `:core:model`, `:core:common`             |
 | `:feature:settings`  | Android library   | Target score, rule toggles, theme, (later) account/sync                        | same as above                                         |
 | `:core:ui`           | Android library   | Material 3 theme, typography, colours, shared composables (`ScoreBoard`, `Keypad`, `PersonAvatar`, dialogs), preview utilities | `:core:model`, `:core:common` |
 | `:core:data`         | Android library   | `*RepositoryImpl`, mappers Entity<->Model, transaction orchestration, (later) sync workers | `:core:domain`, `:core:model`, `:core:database`, `:core:datastore`, `:core:network`, `:core:common` |

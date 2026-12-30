@@ -21,13 +21,14 @@ TichuNavHost (start = Home)
 ├── StatisticsGraph                   feature:statistics
 │   └── Leaderboard (placeholder)
 ├── Settings                          feature:settings
-└── BugReport                         feature:bugreport
+├── BugReport                         feature:bugreport
+└── Rules                             feature:rules    Tichu cheat sheet
 ```
 
 Bottom navigation on top-level destinations: **Play** (Home), **Groups**
-(PlayersGraph), **History**, **Stats**. Labels are string resources. The bottom
-bar is hidden on Scoring, Settings, BugReport and nested screens. Settings is
-reached via the gear icon on Play.
+(PlayersGraph), **History**, **Stats**, **Rules**. Labels are string resources.
+The bottom bar is hidden on Scoring, Settings, BugReport and nested screens.
+Settings is reached via the gear icon on Play.
 
 Every screen top bar shares `TopBarActionsMenu` (⋮): screen-specific items are
 passed in, and **Report a bug** always lives inside the ⋮ menu.
@@ -236,6 +237,15 @@ group, finish-on-tie, haptic or keep-screen settings.
 
 Form for description, optional screenshot and crash log; opens an e-mail
 intent. Bottom navigation is hidden.
+
+### Rules
+
+Static cheat sheet with a fixed 3-tab row: **Combinations** (combination
+cards with card images cropped to the top half, how-to-beat note, full special
+cards), **Flow** (numbered vertical timeline grouped into Before play,
+Playing, Scoring & end, plus double win) and **Points** (card values, round
+total, Small/Grand Tichu calls). Top bar has only the `⋮` bug report menu. No
+ViewModel or repository.
 
 ## Components (core:ui)
 

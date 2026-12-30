@@ -44,6 +44,7 @@ dependencies {
     implementation(projects.feature.statistics)
     implementation(projects.feature.settings)
     implementation(projects.feature.bugreport)
+    implementation(projects.feature.rules)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
