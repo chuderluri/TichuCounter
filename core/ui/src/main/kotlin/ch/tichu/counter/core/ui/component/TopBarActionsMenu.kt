@@ -23,7 +23,7 @@ import ch.tichu.counter.core.ui.R
 fun TopBarActionsMenu(
     onBugReport: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (close: () -> Unit) -> Unit = {},
+    content: (@Composable (close: () -> Unit) -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val close = { expanded = false }
@@ -32,8 +32,10 @@ fun TopBarActionsMenu(
             Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.core_ui_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = close) {
-            content(close)
-            HorizontalDivider()
+            if (content != null) {
+                content(close)
+                HorizontalDivider()
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.core_ui_report_bug)) },
                 leadingIcon = { Icon(Icons.Default.BugReport, contentDescription = null) },
